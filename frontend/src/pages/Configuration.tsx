@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { Database, Loader2, RotateCcw, Save } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import PageHeader from '@/components/shared/PageHeader'
+import Button from '@/components/shared/Button'
+import Modal from '@/components/shared/Modal'
+import { Badge } from '@/components/shared/Badge'
+import ConfigSummary from '@/components/configuration/ConfigSummary'
+import ConstraintsTab from '@/components/configuration/ConstraintsTab'
+import { ClassroomsTab, CoursesTab, LecturersTab, TimeSlotsTab } from '@/components/configuration/tabs'
+import { saveConfiguration } from '@/services/configurationService'
+import { useConfigurationStore } from '@/stores/configurationStore'
+import { toast } from '@/stores/toastStore'
+import { cn } from '@/lib/utils'
+
+const TABS = [
+  { id: 'courses', label: 'Courses', count: (c: ReturnType<typeof useConfigurationStore.getState>['config']) => c.courses.length },
+  { id: 'lecturers', label: 'Lecturers', count: (c: any) => c.lecturers.length },
+  { id: 'classrooms', label: 'Classrooms', count: (c: any) => c.classrooms.length },
+  { id: 'slots', label: 'Time Slots', count: (c: any) => c.timeSlots.length },
+  { id: 'constraints', label: 'Constraints', count: (c: any) => c.constraints.filter((x: any) => x.enabled).length },
+] as const
+type TabId = (typeof TABS)[number]['id']
+
+export default function Configuration() {
+  const { config, dirty, isSample, loadSample, reset, markSaved } = useConfigurationStore()
+  const [tab, setTab] = useState<TabId>('courses')
+  const [confirm, setConfirm] = useState<'reset' | 'sample' | null>(null)
+  const save = useMutation({
+    mutationFn: () => saveConfiguration(config),
+    onSuccess: () => { markSaved(); toast.success('Configuration saved') },
+    onError: () => toast.error('Could not save configuration. Check the backend connection.'),
+  })
+
+  return (
+    <>
+      <PageHeader title="Problem Configuration" description="Define courses, lecturers, classrooms, time slots and constraints. Changes apply immediately to every page; save to mark a checkpoint."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={dirty ? 'demo' : 'actual'}>{dirty ? 'Unsaved changes' : 'Saved'}</Badge>
+            {isSample && <Badge tone="demo">Sample dataset</Badge>}
+            <Button onClick={() => setConfirm('sample')}><Database className="size-4" />Load sample</Button>
+            <Button onClick={() => setConfirm('reset')}><RotateCcw className="size-4" />Reset</Button>
+            <Button variant="primary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+              {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}Save configuration
+            </Button>
+          </div>
+        } />
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+        <div className="min-w-0">
+          <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1">
+            {TABS.map((t) => (
+              <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+                className={cn('flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors', tab === t.id ? 'bg-primary text-white' : 'text-muted hover:bg-surface hover:text-ink')}>
+                {t.label}
+                <span className={cn('rounded-full px-1.5 text-[11px]', tab === t.id ? 'bg-white/20' : 'bg-surface')}>{t.count(config)}</span>
+              </button>
+            ))}
+          </div>
+          {tab === 'courses' && <CoursesTab />}
+          {tab === 'lecturers' && <LecturersTab />}
+          {tab === 'classrooms' && <ClassroomsTab />}
+          {tab === 'slots' && <TimeSlotsTab />}
+          {tab === 'constraints' && <ConstraintsTab />}
+        </div>
+        <ConfigSummary />
+      </div>
+
+      {confirm && (
+        <Modal title={confirm === 'reset' ? 'Reset configuration' : 'Load sample dataset'} onClose={() => setConfirm(null)}
+          footer={<><Button onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button variant={confirm === 'reset' ? 'danger' : 'primary'} onClick={() => { confirm === 'reset' ? reset() : loadSample(); toast.success(confirm === 'reset' ? 'Configuration cleared' : 'Sample dataset loaded'); setConfirm(null) }}>
+              {confirm === 'reset' ? 'Reset' : 'Load sample'}</Button></>}>
+          <p className="text-sm">{confirm === 'reset' ? 'This removes all courses, lecturers, classrooms and time slots from the working configuration.' : 'This replaces the working configuration with the demonstration dataset (4 courses, 3 lecturers, 2 classrooms, 4 slots).'}</p>
+        </Modal>
+      )}
+    </>
+  )
+}
