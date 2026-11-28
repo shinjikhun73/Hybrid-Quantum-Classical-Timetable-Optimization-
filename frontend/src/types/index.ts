@@ -1,0 +1,119 @@
+export type SlotId = string
+
+export interface Course {
+  id: string
+  name: string
+  lecturerId: string
+  duration: number
+  availableSlots: SlotId[]
+}
+export interface Lecturer {
+  id: string
+  name: string
+  availableSlots: SlotId[]
+}
+export interface Classroom {
+  id: string
+  name: string
+  capacity?: number
+  availableSlots: SlotId[]
+}
+export interface TimeSlot {
+  id: SlotId
+  label: string
+  day: string
+  start: string
+  end: string
+}
+export type ConstraintType =
+  | 'lecturer_conflict'
+  | 'classroom_conflict'
+  | 'one_slot_per_course'
+  | 'lecturer_availability'
+export interface SchedulingConstraint {
+  id: ConstraintType
+  label: string
+  description: string
+  enabled: boolean
+}
+export interface ProblemConfiguration {
+  courses: Course[]
+  lecturers: Lecturer[]
+  classrooms: Classroom[]
+  timeSlots: TimeSlot[]
+  constraints: SchedulingConstraint[]
+}
+export interface ScheduleAssignment {
+  courseId: string
+  lecturerId: string
+  classroomId: string
+  slotId: SlotId
+}
+export interface Timetable {
+  id: string
+  assignments: ScheduleAssignment[]
+  valid: boolean
+  conflicts: string[]
+  conflictCourses?: string[]
+  bitstring?: string
+  /** Measurement count when the schedule came from a Grover measurement. */
+  count?: number
+}
+
+export type AlgorithmKey = 'brute-force' | 'backtracking' | 'grover'
+export type DataOrigin = 'demo' | 'local' | 'backend'
+
+export interface AlgorithmResult {
+  algorithm: AlgorithmKey
+  validSchedules: number
+  executionMs: number
+  /** Unit differs per algorithm: candidate evaluations, search nodes, or oracle queries. */
+  effort: number
+  effortUnit: 'candidate evaluations' | 'search nodes' | 'oracle queries'
+  successProbability?: number
+  iterations?: number
+}
+export interface MeasurementResult {
+  bitstring: string
+  count: number
+  probability: number
+  valid: boolean
+}
+export interface QuantumResult extends AlgorithmResult {
+  qubits: number
+  shots: number
+  simulator: string
+  measurements: MeasurementResult[]
+  markedStates?: number
+  totalStates?: number
+  optimalIterations?: number
+  measuredSuccessRate?: number
+  /** Circuit text exported by the backend (e.g. Qiskit drawing), when available. */
+  circuitText?: string
+}
+export type RunSource = 'local' | 'local-simulation' | 'backend'
+export interface GeneratorRun {
+  algorithm: AlgorithmKey
+  result: AlgorithmResult | QuantumResult
+  timetables: Timetable[]
+  /** Total valid schedules found, which may exceed the stored list. */
+  totalValid: number
+  source: RunSource
+  configSig: string
+  finishedAt: string
+  notes: string[]
+}
+export interface Experiment {
+  id: string
+  createdAt: string
+  origin: DataOrigin
+  label: string
+  courses: number
+  slots: number
+  searchSpace: number
+  results: AlgorithmResult[]
+}
+export interface HealthStatus {
+  status: 'ok' | 'down'
+  mode: 'mock' | 'backend'
+}

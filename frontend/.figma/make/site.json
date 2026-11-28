@@ -1,0 +1,10 @@
+{
+  "description": "Configure university scheduling problems, generate and validate timetables, and compare classical and Grover-based search for research and teaching demonstrations.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
