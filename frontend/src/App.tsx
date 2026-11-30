@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import DashboardLayout from '@/components/layout/DashboardLayout'
@@ -10,10 +11,17 @@ import AlgorithmComparison from '@/pages/AlgorithmComparison'
 import QuantumSolver from '@/pages/QuantumSolver'
 import TimetableGenerator from '@/pages/TimetableGenerator'
 import Toaster from '@/components/shared/Toaster'
+import { getConfiguration } from '@/services/configurationService'
+import { USE_MOCK } from '@/services/api'
+import { useConfigurationStore } from '@/stores/configurationStore'
 
 const queryClient = new QueryClient()
 
 export default function App() {
+  const hydrate = useConfigurationStore((state) => state.hydrate)
+  useEffect(() => {
+    if (!USE_MOCK) getConfiguration().then(hydrate).catch(() => undefined)
+  }, [hydrate])
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
