@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { USE_MOCK } from '@/services/api'
 import { useSettingsStore } from './settingsStore'
 import type { AlgorithmKey, GeneratorRun } from '@/types'
 
@@ -28,7 +27,7 @@ export const useGeneratorStore = create<GeneratorState>((set) => ({
   algorithm: initial.defaultAlgorithm,
   iterations: null,
   shots: initial.defaultShots,
-  simulator: initial.defaultSimulator || (USE_MOCK ? 'local' : 'aer_simulator'),
+  simulator: initial.defaultSimulator || 'aer_simulator',
   runs: {},
   activeKey: null,
   selected: 0,

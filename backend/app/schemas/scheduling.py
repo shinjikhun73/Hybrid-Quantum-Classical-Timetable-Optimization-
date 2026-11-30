@@ -112,6 +112,31 @@ class AlgorithmRunResponse(APIModel):
     timetables: list[Timetable]
 
 
+class MeasurementResult(APIModel):
+    bitstring: str
+    count: int
+    probability: float
+    valid: bool
+
+
+class QuantumResult(AlgorithmResult):
+    algorithm: Literal["grover"] = "grover"
+    qubits: int
+    shots: int
+    simulator: str
+    measurements: list[MeasurementResult]
+    marked_states: int = Field(alias="markedStates")
+    total_states: int = Field(alias="totalStates")
+    optimal_iterations: int = Field(alias="optimalIterations")
+    measured_success_rate: float = Field(alias="measuredSuccessRate")
+    circuit_text: str | None = Field(default=None, alias="circuitText")
+
+
+class QuantumRunResponse(APIModel):
+    result: QuantumResult
+    timetables: list[Timetable]
+
+
 class Experiment(APIModel):
     id: str
     created_at: str = Field(alias="createdAt")
