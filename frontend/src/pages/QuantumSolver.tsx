@@ -9,7 +9,6 @@ import { markedStates, optimalIterations, groverBlocker } from '@/lib/groverSim'
 import { qubitsNeeded } from '@/lib/scheduling'
 import { simulators } from '@/lib/simulators'
 import { generate } from '@/services/schedulingService'
-import { USE_MOCK } from '@/services/api'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { useGeneratorStore } from '@/stores/generatorStore'
 import { toast } from '@/stores/toastStore'
@@ -33,7 +32,7 @@ export default function QuantumSolver() {
   }, [config, qubits, blockedByLimit])
 
   const sim = simulators.find((s) => s.id === g.simulator)
-  const blocker = USE_MOCK && sim?.needsBackend ? 'Qiskit Aer needs the FastAPI backend, and mock-data mode is on. Choose the local model to run in the browser.' : USE_MOCK ? blockedByLimit : null
+  const blocker = blockedByLimit
 
   const record = useExperimentStore((s) => s.record)
   const run = useMutation({

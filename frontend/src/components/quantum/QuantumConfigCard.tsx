@@ -3,7 +3,6 @@ import { Card, CardHeader } from '@/components/shared/Card'
 import Button from '@/components/shared/Button'
 import { Badge } from '@/components/shared/Badge'
 import { simulators } from '@/lib/simulators'
-import { USE_MOCK } from '@/services/api'
 import { fmt } from '@/lib/utils'
 
 interface Props {
@@ -19,7 +18,7 @@ const input = 'mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text
 export default function QuantumConfigCard(p: Props) {
   return (
     <Card>
-      <CardHeader title="A · Quantum configuration" subtitle="Qubits and search space follow the shared problem configuration." action={<Badge tone={USE_MOCK ? 'demo' : 'actual'}>{USE_MOCK ? 'Mock-data mode' : 'Backend mode'}</Badge>} />
+      <CardHeader title="A · Quantum configuration" subtitle="Qubits and search space follow the shared problem configuration." action={<Badge tone="actual">Backend mode</Badge>} />
       <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-5">
         <div><p className="text-xs font-medium">Number of qubits</p><p className="mt-1 rounded-lg bg-surface px-3 py-2 text-sm font-semibold">{p.qubits}</p><p className="mt-1 text-[11px] text-muted">Derived from courses × slots</p></div>
         <div><p className="text-xs font-medium">Search space</p><p className="mt-1 rounded-lg bg-surface px-3 py-2 text-sm font-semibold">{fmt(2 ** p.qubits)} states</p><p className="mt-1 text-[11px] text-muted">2^{p.qubits}</p></div>
@@ -35,7 +34,7 @@ export default function QuantumConfigCard(p: Props) {
         </label>
         <label className="text-xs font-medium">Simulator
           <select value={p.simulator} onChange={(e) => p.onSimulator(e.target.value)} className={input}>
-            {simulators.map((s) => <option key={s.id} value={s.id} disabled={USE_MOCK && s.needsBackend}>{s.label}{USE_MOCK && s.needsBackend ? ' (needs backend)' : ''}</option>)}
+            {simulators.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>
       </div>

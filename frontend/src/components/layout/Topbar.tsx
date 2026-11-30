@@ -13,7 +13,7 @@ export default function Topbar() {
   const setMobileOpen = useUiStore((s) => s.setMobileOpen)
   const current = navItems.find((n) => (n.path === '/' ? pathname === '/' : pathname.startsWith(n.path))) ?? navItems[0]
   const { data: health, isError } = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: false })
-  const status = isError ? { label: 'Backend offline', color: 'bg-danger' } : health?.mode === 'mock' ? { label: 'Mock-data mode', color: 'bg-warning' } : { label: 'Backend connected', color: 'bg-success' }
+  const status = isError ? { label: 'Backend offline', color: 'bg-danger' } : { label: health ? 'Backend connected' : 'Connecting', color: health ? 'bg-success' : 'bg-warning' }
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur sm:px-6">
