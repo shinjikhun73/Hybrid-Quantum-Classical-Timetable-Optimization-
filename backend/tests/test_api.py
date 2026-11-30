@@ -24,3 +24,17 @@ def test_validator_reports_missing_course_assignments():
     assert response.status_code == 200
     assert response.json()["valid"] is False
     assert len(response.json()["conflicts"]) == len(configuration["courses"])
+
+
+def test_grover_and_comparison_are_live_backend_routes():
+    client = TestClient(create_app())
+    configuration = client.get("/api/configuration").json()
+
+    grover = client.post("/api/scheduling/grover", json={"configuration": configuration, "shots": 256, "simulator": "ideal"})
+    comparison = client.post("/api/scheduling/compare", json={"configuration": configuration, "shots": 256, "simulator": "ideal"})
+
+    assert grover.status_code == 200
+    assert grover.json()["result"]["algorithm"] == "grover"
+    assert grover.json()["result"]["measurements"]
+    assert comparison.status_code == 200
+    assert {item["algorithm"] for item in comparison.json()["results"]} == {"brute-force", "backtracking", "grover"}

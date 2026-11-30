@@ -6,7 +6,7 @@ import { Card, CardHeader } from '@/components/shared/Card'
 import Button from '@/components/shared/Button'
 import Modal from '@/components/shared/Modal'
 import { Badge } from '@/components/shared/Badge'
-import { API_BASE_URL, USE_MOCK } from '@/services/api'
+import { API_BASE_URL } from '@/services/api'
 import { getHealth } from '@/services/configurationService'
 import { simulators } from '@/lib/simulators'
 import { cn } from '@/lib/utils'
@@ -27,10 +27,10 @@ export default function Settings() {
   const nameError = !name.trim() ? 'Project name is required' : name.length > 60 ? 'Maximum 60 characters' : ''
   const test = useMutation({
     mutationFn: getHealth,
-    onSuccess: (h) => toast.success(h.mode === 'mock' ? 'Mock-data mode is active. No backend request was made.' : 'Backend is reachable.'),
+    onSuccess: () => toast.success('Backend is reachable.'),
     onError: () => toast.error(`Could not reach ${API_BASE_URL}/api/health`),
   })
-  const defaultSim = s.defaultSimulator || (USE_MOCK ? 'local' : 'aer_simulator')
+  const defaultSim = s.defaultSimulator || 'aer_simulator'
 
   return (
     <>
@@ -81,18 +81,18 @@ export default function Settings() {
         </Card>
 
         <Card>
-          <CardHeader title="Quantum simulator" action={<Badge tone={USE_MOCK ? 'demo' : 'actual'}>{USE_MOCK ? 'Mock-data mode' : 'Backend mode'}</Badge>} />
+          <CardHeader title="Quantum simulator" action={<Badge tone="actual">Backend mode</Badge>} />
           <div className="space-y-4 p-5">
             <label className="block text-xs font-medium">Default simulator
               <select className={field} value={defaultSim} onChange={(e) => { s.update({ defaultSimulator: e.target.value }); g.setSimulator(e.target.value); toast.success('Default simulator updated') }}>
-                {simulators.map((o) => <option key={o.id} value={o.id} disabled={USE_MOCK && o.needsBackend}>{o.label}{USE_MOCK && o.needsBackend ? ' (needs backend)' : ''}</option>)}
+                {simulators.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </label>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-muted">API base URL</dt><dd className="truncate font-mono text-xs">{API_BASE_URL}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">Data mode</dt><dd className="font-medium">{USE_MOCK ? 'Mock data' : 'FastAPI backend'}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Data mode</dt><dd className="font-medium">FastAPI backend</dd></div>
             </dl>
-            <p className="text-xs text-muted">The API URL and mock mode come from <span className="font-mono">VITE_API_BASE_URL</span> and <span className="font-mono">VITE_USE_MOCK</span> in <span className="font-mono">.env</span>.</p>
+            <p className="text-xs text-muted">The API URL comes from <span className="font-mono">VITE_API_BASE_URL</span> in <span className="font-mono">.env</span>.</p>
             <Button disabled={test.isPending} onClick={() => test.mutate()}>{test.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plug className="size-4" />}Test connection</Button>
           </div>
         </Card>
