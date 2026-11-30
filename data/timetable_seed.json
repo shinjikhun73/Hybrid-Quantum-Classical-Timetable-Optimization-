@@ -1,0 +1,115 @@
+{
+    "dataset": {
+        "id": "timetable-seed-42",
+        "name": "Generated University Timetable",
+        "description": "Synthetic dataset for quantum and classical timetable optimization",
+        "generator_seed": 42
+    },
+    "lecturers": [
+        {
+            "id": "L1",
+            "name": "Lecturer A",
+            "available_slots": [
+                0,
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "id": "L2",
+            "name": "Lecturer B",
+            "available_slots": [
+                1,
+                2
+            ]
+        },
+        {
+            "id": "L3",
+            "name": "Lecturer C",
+            "available_slots": [
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "id": "L4",
+            "name": "Lecturer D",
+            "available_slots": [
+                2,
+                3
+            ]
+        }
+    ],
+    "classrooms": [
+        {
+            "id": "R1",
+            "name": "Room 101",
+            "capacity": 30
+        },
+        {
+            "id": "R2",
+            "name": "Room 102",
+            "capacity": 30
+        }
+    ],
+    "time_slots": [
+        {
+            "id": 0,
+            "name": "Slot 1",
+            "start_time": "08:00",
+            "end_time": "09:30"
+        },
+        {
+            "id": 1,
+            "name": "Slot 2",
+            "start_time": "09:30",
+            "end_time": "11:00"
+        },
+        {
+            "id": 2,
+            "name": "Slot 3",
+            "start_time": "13:00",
+            "end_time": "14:30"
+        },
+        {
+            "id": 3,
+            "name": "Slot 4",
+            "start_time": "14:30",
+            "end_time": "16:00"
+        }
+    ],
+    "courses": [
+        {
+            "id": "C1",
+            "name": "Mathematics",
+            "lecturer_id": "L2",
+            "classroom_id": "R1"
+        },
+        {
+            "id": "C2",
+            "name": "Programming",
+            "lecturer_id": "L1",
+            "classroom_id": "R2"
+        },
+        {
+            "id": "C3",
+            "name": "Database",
+            "lecturer_id": "L1",
+            "classroom_id": "R1"
+        },
+        {
+            "id": "C4",
+            "name": "Networking",
+            "lecturer_id": "L1",
+            "classroom_id": "R1"
+        }
+    ],
+    "constraints": {
+        "lecturer_conflict": true,
+        "classroom_conflict": true,
+        "lecturer_availability": true,
+        "one_slot_per_course": true
+    }
+}
