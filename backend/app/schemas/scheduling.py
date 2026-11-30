@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class APIModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class Course(APIModel):
+    id: str
+    name: str
+    lecturer_id: str = Field(alias="lecturerId")
+    classroom_id: str | None = Field(default=None, alias="classroomId")
+    duration: int = 1
+    available_slots: list[str] = Field(default_factory=list, alias="availableSlots")
+
+
+class Lecturer(APIModel):
+    id: str
+    name: str
+    available_slots: list[str] = Field(default_factory=list, alias="availableSlots")
+
+
+class Classroom(APIModel):
+    id: str
+    name: str
+    capacity: int | None = None
+    available_slots: list[str] = Field(default_factory=list, alias="availableSlots")
+
+
+class TimeSlot(APIModel):
+    id: str
+    label: str
+    day: str = ""
+    start: str = ""
+    end: str = ""
+
+
+ConstraintId = Literal[
+    "lecturer_conflict", "classroom_conflict", "one_slot_per_course", "lecturer_availability"
+]
+
+
+class SchedulingConstraint(APIModel):
+    id: ConstraintId
+    label: str
+    description: str = ""
+    enabled: bool = True
+
+
+class ProblemConfiguration(APIModel):
+    courses: list[Course]
+    lecturers: list[Lecturer]
+    classrooms: list[Classroom]
+    time_slots: list[TimeSlot] = Field(alias="timeSlots")
+    constraints: list[SchedulingConstraint]
+
+    @model_validator(mode="after")
+    def require_unique_ids(self) -> "ProblemConfiguration":
+        collections = (self.courses, self.lecturers, self.classrooms, self.time_slots)
+        names = ("course", "lecturer", "classroom", "time slot")
+        for values, name in zip(collections, names):
+            if len({item.id for item in values}) != len(values):
+                raise ValueError(f"Duplicate {name} IDs are not allowed")
+        return self
+
+
+class ScheduleAssignment(APIModel):
+    course_id: str = Field(alias="courseId")
+    lecturer_id: str | None = Field(default=None, alias="lecturerId")
+    classroom_id: str | None = Field(default=None, alias="classroomId")
+    slot_id: str = Field(alias="slotId")
+
+
+class Timetable(APIModel):
+    id: str
+    assignments: list[ScheduleAssignment]
+    valid: bool
+    conflicts: list[str] = Field(default_factory=list)
+    conflict_courses: list[str] = Field(default_factory=list, alias="conflictCourses")
+    bitstring: str | None = None
+    count: int | None = None
+
+
+class ValidationRequest(APIModel):
+    configuration: ProblemConfiguration
+    assignments: list[ScheduleAssignment]
+
+
+class AlgorithmResult(APIModel):
+    algorithm: Literal["brute-force", "backtracking", "grover"]
+    valid_schedules: int = Field(alias="validSchedules")
+    execution_ms: float = Field(alias="executionMs")
+    effort: int
+    effort_unit: Literal["candidate evaluations", "search nodes", "oracle queries"] = Field(alias="effortUnit")
+    success_probability: float | None = Field(default=None, alias="successProbability")
+    iterations: int | None = None
+
+
+class AlgorithmRequest(APIModel):
+    configuration: ProblemConfiguration
+    iterations: int | None = None
+    shots: int = 1024
+    simulator: str = "aer_simulator"
+
+
+class AlgorithmRunResponse(APIModel):
+    result: AlgorithmResult
+    timetables: list[Timetable]
+
+
+class Experiment(APIModel):
+    id: str
+    created_at: str = Field(alias="createdAt")
+    origin: Literal["demo", "local", "backend"] = "backend"
+    label: str
+    courses: int
+    slots: int
+    search_space: int = Field(alias="searchSpace")
+    results: list[AlgorithmResult]

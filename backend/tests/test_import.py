@@ -1,2 +1,4 @@
 def test_import():
-    import timetabling
+    from backend.app.main import app
+
+    assert app.title == "Hybrid Quantum-Classical Timetable API"

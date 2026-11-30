@@ -6,11 +6,11 @@ export async function validateSchedule(cfg: ProblemConfiguration, assignments: T
   return (await api.post<Timetable>('/api/scheduling/validate', { configuration: cfg, assignments })).data
 }
 export const runBruteForce = async (cfg: ProblemConfiguration) =>
-  (await api.post<AlgorithmResult>('/api/scheduling/brute-force', cfg)).data
+  (await api.post<{ result: AlgorithmResult }>('/api/scheduling/brute-force', { configuration: cfg })).data.result
 export const runBacktracking = async (cfg: ProblemConfiguration) =>
-  (await api.post<AlgorithmResult>('/api/scheduling/backtracking', cfg)).data
+  (await api.post<{ result: AlgorithmResult }>('/api/scheduling/backtracking', { configuration: cfg })).data.result
 export const compareAlgorithms = async (cfg: ProblemConfiguration) =>
-  (await api.post<Experiment>('/api/scheduling/compare', cfg)).data
+  (await api.post<Experiment>('/api/scheduling/compare', { configuration: cfg })).data
 
 export async function getExperiments(): Promise<Experiment[]> {
   if (USE_MOCK) return demoExperiments

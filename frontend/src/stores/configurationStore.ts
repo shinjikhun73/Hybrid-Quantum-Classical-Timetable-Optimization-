@@ -27,6 +27,7 @@ interface ConfigurationState {
   upsert: (kind: EntityKind, item: { id: string }, isEdit: boolean) => void
   remove: (kind: EntityKind, id: string) => string | null
   toggleConstraint: (id: string) => void
+  hydrate: (config: ProblemConfiguration) => void
   markSaved: () => void
   loadSample: () => void
   reset: () => void
@@ -64,6 +65,7 @@ export const useConfigurationStore = create<ConfigurationState>()(
           const cfg = get().config
           commit({ ...cfg, constraints: cfg.constraints.map((c) => (c.id === id ? { ...c, enabled: !c.enabled } : c)) })
         },
+        hydrate: (config) => set({ config, savedSig: sig(config), isSample: sig(config) === sampleSig, dirty: false }),
         markSaved: () => set((s) => ({ savedSig: sig(s.config), dirty: false })),
         loadSample: () => commit(sampleConfiguration),
         reset: () => commit({ ...sampleConfiguration, courses: [], lecturers: [], classrooms: [], timeSlots: [] }),
