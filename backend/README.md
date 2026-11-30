@@ -7,7 +7,7 @@ The FastAPI backend is the shared integration layer for the React dashboard and 
 From the repository root:
 
 ```powershell
-python -m pip install -e .\backend
+python -m pip install -e ".\backend[dev]"
 uvicorn backend.main:app --reload
 ```
 

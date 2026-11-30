@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request
 
 from backend.app.algorithms.classical import backtracking, brute_force
 from backend.app.algorithms.grover import simulate_grover
@@ -64,15 +64,20 @@ def run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
     try:
         return simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator)
     except ValueError as error:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.post("/scheduling/compare", response_model=Experiment)
 @router.post("/experiments/compare", response_model=Experiment)
 def compare(payload: AlgorithmRequest, request: Request) -> Experiment:
+    # Grover runs first so an unsupported configuration fails fast with 422,
+    # before the classical solvers spend time on a search space that is too large.
+    try:
+        grover_result = simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator).result
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     brute_result, _ = brute_force(payload.configuration)
     backtracking_result, _ = backtracking(payload.configuration)
-    grover_result = simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator).result
     return request.app.state.experiments.create(payload.configuration, [brute_result, backtracking_result, grover_result])
 
 

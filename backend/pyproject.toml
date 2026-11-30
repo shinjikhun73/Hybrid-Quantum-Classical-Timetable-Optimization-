@@ -15,5 +15,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
 
-[tool.setuptools.packages.find]
-include = ["timetabling*"]
+# Dependencies only: the code is imported as `backend.app...` from the repository root,
+# so `pip install -e ".\backend[dev]"` installs requirements without packaging any modules.
+[tool.setuptools]
+packages = []
