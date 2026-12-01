@@ -36,7 +36,7 @@ export default function ResultsSection({ config, run, stale, bits, onSelect }: {
   return (
     <Card>
       <CardHeader title="D · Simulation results" subtitle={`${r.simulator} · ${new Date(run.finishedAt).toLocaleTimeString('en-GB')}`}
-        action={<Badge tone={run.source === 'backend' ? 'actual' : 'quantum'}>{run.source === 'backend' ? 'Backend result' : 'Local simulation (not Qiskit Aer)'}</Badge>} />
+        action={<Badge tone="actual">Qiskit Aer · backend</Badge>} />
       <div className="space-y-6 p-5">
         {stale && <p className="rounded-lg border border-[#F6DFB2] bg-[#FFF9EC] px-3 py-2 text-sm text-[#7A5210]">The configuration changed after this simulation. Run again to refresh.</p>}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-5">

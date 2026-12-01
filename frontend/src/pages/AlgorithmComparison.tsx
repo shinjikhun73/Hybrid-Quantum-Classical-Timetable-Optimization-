@@ -89,7 +89,7 @@ export default function AlgorithmComparison() {
             {ALGORITHMS.map((a) => { const r = res[a]; return (
               <Card key={a} className="p-5" >
                 <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><span className="size-2.5 rounded-full" style={{ background: algorithmMeta[a].color }} />{algorithmMeta[a].label}</div>
-                {!r ? <p className="text-sm text-muted">No result in this experiment. {a === 'grover' && 'The quantum solver is not implemented on the backend yet.'}</p> : <>
+                {!r ? <p className="text-sm text-muted">No result in this experiment. Run the comparison again to include it.</p> : <>
                 <p className="text-3xl font-semibold tracking-tight">{r.validSchedules}<span className="ml-1 text-sm font-normal text-muted">valid schedules</span></p>
                 <dl className="mt-3 space-y-1.5 text-xs">
                   <div className="flex justify-between"><dt className="text-muted">Execution time</dt><dd className="font-medium">{r.executionMs.toFixed(2)} ms</dd></div>

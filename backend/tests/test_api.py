@@ -26,16 +26,31 @@ def test_validator_reports_missing_course_assignments():
     assert len(response.json()["conflicts"]) == len(configuration["courses"])
 
 
-def test_grover_is_pending_and_comparison_runs_classical_only():
+def test_grover_and_comparison_are_live_backend_routes():
     client = TestClient(create_app())
     configuration = client.get("/api/configuration").json()
 
-    grover = client.post("/api/scheduling/grover", json={"configuration": configuration, "shots": 256})
-    comparison = client.post("/api/scheduling/compare", json={"configuration": configuration})
+    grover = client.post("/api/scheduling/grover", json={"configuration": configuration, "shots": 256, "simulator": "aer_simulator"})
+    comparison = client.post("/api/scheduling/compare", json={"configuration": configuration, "shots": 256})
 
-    assert grover.status_code == 501
+    assert grover.status_code == 200
+    body = grover.json()
+    assert body["result"]["algorithm"] == "grover"
+    assert body["result"]["markedStates"] == 24 and body["result"]["iterations"] == 2
+    assert body["result"]["measurements"]
+    assert body["timetables"] and all(t["valid"] and t["count"] for t in body["timetables"])
     assert comparison.status_code == 200
-    assert {item["algorithm"] for item in comparison.json()["results"]} == {"brute-force", "backtracking"}
+    assert {item["algorithm"] for item in comparison.json()["results"]} == {"brute-force", "backtracking", "grover"}
+
+
+def test_grover_accepts_dashboard_simulator_ids_and_rejects_bad_input():
+    client = TestClient(create_app())
+    configuration = client.get("/api/configuration").json()
+    for simulator in ("aer_simulator", "aer_statevector"):
+        response = client.post("/api/scheduling/grover", json={"configuration": configuration, "shots": 64, "simulator": simulator})
+        assert response.status_code == 200, simulator
+    bad = client.post("/api/scheduling/grover", json={"configuration": configuration, "shots": 0})
+    assert bad.status_code == 422
 
 
 def test_api_serves_seed_dataset_with_classical_metrics():

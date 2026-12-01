@@ -3,8 +3,9 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request, status
 
 from backend.app.algorithms.classical import backtracking, brute_force
+from backend.app.algorithms.grover import simulate_grover
 from backend.app.engine.validator import validate
-from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, ProblemConfiguration, Timetable, ValidationRequest
+from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
 
 router = APIRouter(prefix="/api")
 
@@ -57,14 +58,17 @@ def run_backtracking(payload: AlgorithmRequest) -> AlgorithmRunResponse:
     return _run_classical(payload, "backtracking")
 
 
-QUANTUM_PENDING = "Quantum solver (Grover) is not implemented yet; only classical solvers are available."
+def _run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
+    try:
+        return simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
 
 
-@router.post("/scheduling/grover")
-@router.post("/algorithms/grover")
-def run_grover(payload: AlgorithmRequest) -> None:
-    # Placeholder until backend/app/quantum provides a real Qiskit implementation.
-    raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=QUANTUM_PENDING)
+@router.post("/scheduling/grover", response_model=QuantumRunResponse)
+@router.post("/algorithms/grover", response_model=QuantumRunResponse)
+def run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
+    return _run_grover(payload)
 
 
 @router.post("/scheduling/compare", response_model=Experiment)
@@ -72,7 +76,8 @@ def run_grover(payload: AlgorithmRequest) -> None:
 def compare(payload: AlgorithmRequest, request: Request) -> Experiment:
     brute_result, _ = brute_force(payload.configuration)
     backtracking_result, _ = backtracking(payload.configuration)
-    return request.app.state.experiments.create(payload.configuration, [brute_result, backtracking_result])
+    grover_result = _run_grover(payload).result
+    return request.app.state.experiments.create(payload.configuration, [brute_result, backtracking_result, grover_result])
 
 
 @router.get("/experiments", response_model=list[Experiment])

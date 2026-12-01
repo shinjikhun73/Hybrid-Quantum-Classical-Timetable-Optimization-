@@ -39,6 +39,7 @@ def simulate_grover(
         "aer_simulator",
         "statevector",
         "aer_simulator_statevector",
+        "aer_statevector",  # id sent by the dashboard's simulator picker
     }:
         raise ValueError(
             "Unsupported simulator; use 'aer_simulator' "
