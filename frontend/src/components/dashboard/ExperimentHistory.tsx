@@ -29,7 +29,7 @@ export default function ExperimentHistory({ experiments }: { experiments: Experi
                   <td className="px-3 py-3">{e.label}</td>
                   <td className="px-3 py-3 text-muted">{new Date(e.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
                   <td className="px-3 py-3">{e.searchSpace}</td>
-                  <td className="px-5 py-3"><Badge tone={e.origin === 'demo' ? 'demo' : 'actual'}>{e.origin === 'demo' ? 'Demo' : 'Actual'}</Badge></td>
+                  <td className="px-5 py-3"><Badge tone="actual">Backend</Badge></td>
                 </tr>
               ))}
             </tbody>

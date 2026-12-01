@@ -11,6 +11,7 @@ export default function ComparisonTable({ res }: { res: Results }) {
     ['Valid schedules found', (_a, r) => fmt(r.validSchedules)],
     ['Execution time', (_a, r) => `${r.executionMs.toFixed(2)} ms`],
     ['Search effort', (_a, r) => fmt(r.effort)],
+    ['Effort to first valid', (a, r) => (a !== 'grover' && r.firstValidEffort != null ? fmt(r.firstValidEffort) : NA)],
     ['Effort is counted as', (_a, r) => <span className="font-medium">{r.effortUnit}</span>],
     ['Success probability', (a, r) => (a === 'grover' && r.successProbability !== undefined ? `${(r.successProbability * 100).toFixed(1)}% (theoretical)${isQuantum(r) && r.measuredSuccessRate !== undefined ? ` · ${(r.measuredSuccessRate * 100).toFixed(1)}% measured` : ''}` : 'Deterministic')],
     ['Oracle queries', (a, r) => (a === 'grover' ? fmt(r.effort) : NA)],

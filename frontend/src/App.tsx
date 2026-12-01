@@ -16,6 +16,9 @@ import { useConfigurationStore } from '@/stores/configurationStore'
 
 const queryClient = new QueryClient()
 
+// Drop browser state saved before the mock data was removed (sample config, mock Grover history).
+for (const key of ['quantum-scheduler-config', 'quantum-scheduler-experiments']) localStorage.removeItem(key)
+
 export default function App() {
   const hydrate = useConfigurationStore((state) => state.hydrate)
   useEffect(() => {

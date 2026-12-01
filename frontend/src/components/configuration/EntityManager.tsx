@@ -83,7 +83,7 @@ export default function EntityManager<T extends { id: string }>(p: Props<T>) {
       </div>
 
       {p.items.length === 0 ? (
-        <EmptyState icon={Inbox} title={`No ${p.noun.toLowerCase()}s yet`} text={`Add a ${p.noun.toLowerCase()} or load the sample dataset to get started.`} />
+        <EmptyState icon={Inbox} title={`No ${p.noun.toLowerCase()}s yet`} text={`Add a ${p.noun.toLowerCase()} or reload the configuration from the backend.`} />
       ) : visible.length === 0 ? (
         <EmptyState icon={SearchX} title="No matches" text="Try a different search term or clear the filter." />
       ) : (

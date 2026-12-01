@@ -61,7 +61,7 @@ export interface Timetable {
 }
 
 export type AlgorithmKey = 'brute-force' | 'backtracking' | 'grover'
-export type DataOrigin = 'demo' | 'local' | 'backend'
+export type DataOrigin = 'backend'
 
 export interface AlgorithmResult {
   algorithm: AlgorithmKey
@@ -72,6 +72,8 @@ export interface AlgorithmResult {
   effortUnit: 'candidate evaluations' | 'search nodes' | 'oracle queries'
   successProbability?: number
   iterations?: number
+  /** Classical solvers: effort spent before the first valid schedule was found. */
+  firstValidEffort?: number | null
 }
 export interface MeasurementResult {
   bitstring: string
@@ -91,7 +93,7 @@ export interface QuantumResult extends AlgorithmResult {
   /** Circuit text exported by the backend (e.g. Qiskit drawing), when available. */
   circuitText?: string
 }
-export type RunSource = 'local' | 'local-simulation' | 'backend'
+export type RunSource = 'backend'
 export interface GeneratorRun {
   algorithm: AlgorithmKey
   result: AlgorithmResult | QuantumResult
@@ -115,5 +117,5 @@ export interface Experiment {
 }
 export interface HealthStatus {
   status: 'ok' | 'down'
-  mode: 'mock' | 'backend'
+  mode: 'backend'
 }

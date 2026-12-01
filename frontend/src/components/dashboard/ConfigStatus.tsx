@@ -5,7 +5,7 @@ import { qubitsNeeded } from '@/lib/scheduling'
 import { useConfigurationStore } from '@/stores/configurationStore'
 
 export default function ConfigStatus() {
-  const { config, isSample } = useConfigurationStore()
+  const { config, dirty } = useConfigurationStore()
   const checks = [
     { ok: config.courses.length > 0, label: 'Courses defined' },
     { ok: config.courses.every((c) => config.lecturers.some((l) => l.id === c.lecturerId)), label: 'Every course has a lecturer' },
@@ -15,7 +15,7 @@ export default function ConfigStatus() {
   ]
   return (
     <Card>
-      <CardHeader title="Project configuration" action={<Badge tone={isSample ? 'demo' : 'primary'}>{isSample ? 'Sample dataset' : 'Custom'}</Badge>} />
+      <CardHeader title="Project configuration" action={<Badge tone={dirty ? 'demo' : 'primary'}>{dirty ? 'Unsaved changes' : 'From backend'}</Badge>} />
       <ul className="space-y-2.5 p-5 text-sm">
         {checks.map((c) => (
           <li key={c.label} className="flex items-center gap-2">

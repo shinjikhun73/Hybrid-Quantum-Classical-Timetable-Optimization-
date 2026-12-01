@@ -141,7 +141,7 @@ class QuantumRunResponse(APIModel):
 class Experiment(APIModel):
     id: str
     created_at: str = Field(alias="createdAt")
-    origin: Literal["demo", "local", "backend"] = "backend"
+    origin: Literal["backend"] = "backend"
     label: str
     courses: int
     slots: int

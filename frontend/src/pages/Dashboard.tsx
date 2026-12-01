@@ -44,7 +44,7 @@ export default function Dashboard() {
           <div className="space-y-6 lg:col-span-2">
             <AlgorithmSummary experiment={latest} />
             <Card>
-              <CardHeader title="Algorithm comparison" subtitle={`Execution time · ${latest.id} · ${latest.label}`} action={<Badge tone={latest.origin === 'demo' ? 'demo' : 'actual'}>{latest.origin === 'demo' ? 'Demonstration data' : 'Actual result'}</Badge>} />
+              <CardHeader title="Algorithm comparison" subtitle={`Execution time · ${latest.id} · ${latest.label}`} action={<Badge tone="actual">Backend result</Badge>} />
               <div className="p-5"><ExecutionTimeChart experiment={latest} /></div>
             </Card>
             <ExperimentHistory experiments={experiments} />

@@ -15,7 +15,7 @@ import ManualCheck from '@/components/timetable/ManualCheck'
 import { algorithmMeta } from '@/lib/algorithms'
 import { configurationIssues } from '@/lib/validation'
 import { cn } from '@/lib/utils'
-import { generate, runBlocker } from '@/services/schedulingService'
+import { apiErrorMessage, generateAvailable, runBlocker } from '@/services/schedulingService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { useGeneratorStore } from '@/stores/generatorStore'
 import { toast } from '@/stores/toastStore'
@@ -33,11 +33,14 @@ export default function TimetableGenerator() {
 
   const record = useExperimentStore((s) => s.record)
   const run = useMutation({
-    mutationFn: async () => { const out = []; for (const k of keys) out.push(await generate(k, config, { iterations: g.iterations, shots: g.shots })); return out },
-    onSuccess: (runs) => toast.success(`Finished: ${runs.map((r) => `${algorithmMeta[r.algorithm].label} found ${r.totalValid}`).join(' · ')}`),
-    onError: () => toast.error('Generation failed. Check the configuration or backend connection.'),
+    mutationFn: () => generateAvailable(keys, config, { iterations: g.iterations, shots: g.shots }),
+    onSuccess: ({ runs, skipped }) => {
+      toast.success(`Finished: ${runs.map((r) => `${algorithmMeta[r.algorithm].label} found ${r.totalValid}`).join(' · ')}`)
+      if (skipped.length) toast.info(`${skipped.map((k) => algorithmMeta[k].label).join(', ')} not available on the backend yet; skipped.`)
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, 'Generation failed. Check the configuration or backend connection.')),
   })
-  const doRun = () => run.mutate(undefined, { onSuccess: (runs) => { g.setRuns(runs); record(config, runs, runs.length > 1 ? 'Generator · compare all' : `Generator · ${algorithmMeta[runs[0].algorithm].label}`) } })
+  const doRun = () => run.mutate(undefined, { onSuccess: ({ runs }) => { g.setRuns(runs); record(config, runs, runs.length > 1 ? 'Generator · compare all' : `Generator · ${algorithmMeta[runs[0].algorithm].label}`) } })
 
   const activeRun = g.activeKey ? g.runs[g.activeKey] : undefined
   const list = activeRun?.timetables ?? []

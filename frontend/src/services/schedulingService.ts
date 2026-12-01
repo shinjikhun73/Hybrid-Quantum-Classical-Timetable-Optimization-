@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { api } from './api'
 import type { AlgorithmResult, Experiment, ProblemConfiguration, Timetable } from '@/types'
 
@@ -40,4 +41,27 @@ export async function generate(algorithm: AlgorithmKey, cfg: ProblemConfiguratio
   const { data } = await api.post<{ result: AlgorithmResult; timetables: Timetable[] }>(ENDPOINT[algorithm], { configuration: cfg, iterations: opts.iterations ?? undefined, shots: opts.shots, simulator: opts.simulator })
   const timetables = data.timetables.filter((t) => t.valid)
   return { algorithm, result: data.result, timetables, totalValid: data.result.validSchedules, source: 'backend', configSig, finishedAt: finishedAt(), notes: [] }
+}
+
+/** True when the backend answered 501: the algorithm exists in the UI but not yet on the server. */
+export const isNotImplemented = (e: unknown) => axios.isAxiosError(e) && e.response?.status === 501
+
+/** A user-facing message from a failed API call, preferring the backend's own `detail`. */
+export function apiErrorMessage(e: unknown, fallback: string) {
+  if (!axios.isAxiosError(e)) return fallback
+  if (!e.response) return 'Backend is unreachable. Start the FastAPI server on port 8000.'
+  const detail = (e.response.data as { detail?: unknown } | undefined)?.detail
+  return typeof detail === 'string' ? detail : fallback
+}
+
+/** Run several algorithms in order; ones the backend has not implemented yet (501) are skipped. */
+export async function generateAvailable(keys: AlgorithmKey[], cfg: ProblemConfiguration, opts: GenerateOptions) {
+  const runs: GeneratorRun[] = []
+  const skipped: AlgorithmKey[] = []
+  for (const k of keys) {
+    try { runs.push(await generate(k, cfg, opts)) }
+    catch (e) { if (isNotImplemented(e)) skipped.push(k); else throw e }
+  }
+  if (runs.length === 0) throw new Error('No requested algorithm is available on the backend yet.')
+  return { runs, skipped }
 }

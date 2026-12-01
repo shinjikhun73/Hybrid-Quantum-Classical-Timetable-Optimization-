@@ -8,7 +8,7 @@ import ResultsSection from '@/components/quantum/ResultsSection'
 import { markedStates, optimalIterations, groverBlocker } from '@/lib/groverSim'
 import { qubitsNeeded } from '@/lib/scheduling'
 import { simulators } from '@/lib/simulators'
-import { generate } from '@/services/schedulingService'
+import { apiErrorMessage, generate } from '@/services/schedulingService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { useGeneratorStore } from '@/stores/generatorStore'
 import { toast } from '@/stores/toastStore'
@@ -38,7 +38,7 @@ export default function QuantumSolver() {
   const run = useMutation({
     mutationFn: () => generate('grover', config, { iterations: g.iterations, shots: g.shots, simulator: g.simulator }),
     onSuccess: (r) => { g.putRun(r); record(config, [r], `Quantum · ${(r.result as QuantumResult).iterations} iterations`); g.setActive('grover'); toast.success(`Simulation finished: ${r.totalValid} valid schedule${r.totalValid === 1 ? '' : 's'} measured`) },
-    onError: () => toast.error('Simulation failed. Check the backend connection.'),
+    onError: (e) => toast.error(apiErrorMessage(e, 'Simulation failed. Check the backend connection.')),
   })
   const groverRun = g.runs.grover
   const q = groverRun?.result as QuantumResult | undefined
