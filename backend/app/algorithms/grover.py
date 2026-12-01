@@ -10,7 +10,7 @@ from __future__ import annotations
 from math import asin, ceil, log2, pi, sin, sqrt
 from time import perf_counter
 
-from backend.app.algorithms.classical import _allocate_rooms
+from backend.app.algorithms.classical import allocate_rooms
 from backend.app.engine.validator import validate
 from backend.app.schemas.scheduling import MeasurementResult, ProblemConfiguration, QuantumResult, QuantumRunResponse, Timetable
 
@@ -40,7 +40,7 @@ def simulate_grover(configuration: ProblemConfiguration, shots: int, iterations:
 
     def enumerate_states(index: int) -> None:
         if index == len(choices):
-            allocated = _allocate_rooms(configuration, tuple(slot_ids[value] for value in choices))
+            allocated = allocate_rooms(configuration, tuple(slot_ids[value] for value in choices))
             if allocated is None:
                 return
             timetable = validate(configuration, allocated, f"grover-{len(valid) + 1}")

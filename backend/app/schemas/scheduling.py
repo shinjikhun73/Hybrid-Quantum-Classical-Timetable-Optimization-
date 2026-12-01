@@ -98,6 +98,7 @@ class AlgorithmResult(APIModel):
     effort_unit: Literal["candidate evaluations", "search nodes", "oracle queries"] = Field(alias="effortUnit")
     success_probability: float | None = Field(default=None, alias="successProbability")
     iterations: int | None = None
+    first_valid_effort: int | None = Field(default=None, alias="firstValidEffort")
 
 
 class AlgorithmRequest(APIModel):
