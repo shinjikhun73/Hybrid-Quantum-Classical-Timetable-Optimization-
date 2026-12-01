@@ -1,6 +1,10 @@
-qiskit
-qiskit-aer
-numpy
-matplotlib
-fastapi
-uvicorn
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pydantic>=2.7,<3.0
+pytest>=8.0
+httpx>=0.27
+# Installed when the quantum solver is implemented by the quantum workstream.
+qiskit>=1.0
+qiskit-aer>=0.14
+numpy>=1.26
+matplotlib>=3.8
