@@ -14,14 +14,12 @@ import { download, experimentRecords, experimentsToCsv } from '@/lib/export'
 import { groverBlocker } from '@/lib/groverSim'
 import { cn, fmt } from '@/lib/utils'
 import { useAllExperiments } from '@/hooks/useAllExperiments'
-import { generate } from '@/services/schedulingService'
+import { apiErrorMessage, generate } from '@/services/schedulingService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { useExperimentStore } from '@/stores/experimentStore'
 import { useGeneratorStore } from '@/stores/generatorStore'
 import { toast } from '@/stores/toastStore'
 import type { GeneratorRun, QuantumResult } from '@/types'
-
-type OriginFilter = 'all' | 'actual' | 'demo'
 
 export default function Analytics() {
   const config = useConfigurationStore((s) => s.config)
@@ -30,15 +28,14 @@ export default function Analytics() {
   const clear = useExperimentStore((s) => s.clear)
   const recordedCount = useExperimentStore((s) => s.experiments.length)
   const { experiments, isLoading } = useAllExperiments()
-  const [origin, setOrigin] = useState<OriginFilter>('all')
   const [query, setQuery] = useState('')
   const [selId, setSelId] = useState<string | null>(null)
   const [distId, setDistId] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
 
-  const filtered = useMemo(() => experiments.filter((e) => (origin === 'all' || (origin === 'demo') === (e.origin === 'demo')) && (!query.trim() || `${e.id} ${e.label}`.toLowerCase().includes(query.toLowerCase()))), [experiments, origin, query])
-  const actual = experiments.filter((e) => e.origin !== 'demo')
+  const filtered = useMemo(() => experiments.filter((e) => (!query.trim() || `${e.id} ${e.label}`.toLowerCase().includes(query.toLowerCase()))), [experiments, query])
+  const actual = experiments
   const records = experimentRecords(filtered)
   const withDist = filtered.filter((e) => e.results.some((r) => isQuantum(r) && r.measurements.length))
   const dist = withDist.find((e) => e.id === distId) ?? withDist[0]
@@ -55,7 +52,7 @@ export default function Analytics() {
       return runs
     },
     onSuccess: (runs) => { const e = record(config, runs, `Iteration sweep · k = 0–${runs.length - 1}`); toast.success(`Recorded ${e.id} with ${runs.length} Grover runs`) },
-    onError: () => toast.error('Iteration sweep failed.'),
+    onError: (e) => toast.error(apiErrorMessage(e, 'Iteration sweep failed.')),
   })
 
   const exportAs = (kind: 'csv' | 'json') => {
@@ -69,25 +66,19 @@ export default function Analytics() {
 
   return (
     <>
-      <PageHeader title="Analytics & Results" description="Experiment history, performance trends and Grover iteration studies. Demonstration and actual results are always labelled."
+      <PageHeader title="Analytics & Results" description="Experiment history, performance trends and Grover iteration studies from backend runs."
         action={<div className="flex flex-wrap gap-2">
           <Button disabled={filtered.length === 0} onClick={() => exportAs('csv')}><Download className="size-4" />Export CSV</Button>
           <Button disabled={filtered.length === 0} onClick={() => exportAs('json')}><Download className="size-4" />Export JSON</Button>
         </div>} />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <KpiCard label="Experiments" value={experiments.length} icon={FlaskConical} />
-        <KpiCard label="Actual runs" value={actual.length} hint="Local or backend" icon={BarChart3} accent="text-success bg-[#E7F7F0]" />
-        <KpiCard label="Demonstration records" value={experiments.length - actual.length} icon={FlaskConical} accent="text-warning bg-[#FFF6E5]" />
+        <KpiCard label="Algorithm runs" value={actual.reduce((n, e) => n + e.results.length, 0)} hint="Backend results" icon={BarChart3} accent="text-success bg-[#E7F7F0]" />
         <KpiCard label="Avg Grover success" value={grover.length ? `${((grover.reduce((s, r) => s + (r.successProbability ?? 0), 0) / grover.length) * 100).toFixed(0)}%` : 'n/a'} hint={grover.length ? `Theoretical, ${grover.length} actual run${grover.length > 1 ? 's' : ''}` : 'No actual Grover runs'} icon={Waves} accent="text-quantum bg-[#F1EEFD]" />
       </div>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label="Origin" className="inline-flex rounded-lg border border-line bg-white p-1 text-sm">
-          {(['all', 'actual', 'demo'] as const).map((o) => (
-            <button key={o} role="radio" aria-checked={origin === o} onClick={() => setOrigin(o)} className={cn('rounded-md px-3 py-1.5 font-medium capitalize transition-colors', origin === o ? 'bg-primary text-white' : 'text-muted hover:bg-surface')}>{o === 'demo' ? 'Demonstration' : o}</button>
-          ))}
-        </div>
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search experiments" placeholder="Search experiments…" className="w-full rounded-lg border border-line bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-primary" />
@@ -98,7 +89,7 @@ export default function Analytics() {
       </div>
 
       {filtered.length === 0 ? (
-        <Card><EmptyState icon={FlaskConical} title="No experiments match" text={experiments.length === 0 ? 'Run an algorithm from the Timetable Generator or Quantum Solver to record an experiment.' : 'Change the origin filter or search term.'} /></Card>
+        <Card><EmptyState icon={FlaskConical} title="No experiments match" text={experiments.length === 0 ? 'Run an algorithm from the Timetable Generator or Quantum Solver to record an experiment.' : 'Change the search term.'} /></Card>
       ) : (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -181,7 +172,7 @@ export default function Analytics() {
 
       {confirmClear && (
         <Modal title="Clear recorded runs" onClose={() => setConfirmClear(false)} footer={<><Button onClick={() => setConfirmClear(false)}>Cancel</Button><Button variant="danger" onClick={() => { clear(); setConfirmClear(false); setSelId(null); toast.success('Recorded runs cleared') }}>Clear</Button></>}>
-          <p className="text-sm">This permanently removes {recordedCount} recorded experiment{recordedCount === 1 ? '' : 's'} from this browser. Demonstration records are unaffected.</p>
+          <p className="text-sm">This permanently removes {recordedCount} recorded experiment{recordedCount === 1 ? '' : 's'} from this browser.</p>
         </Modal>
       )}
     </>

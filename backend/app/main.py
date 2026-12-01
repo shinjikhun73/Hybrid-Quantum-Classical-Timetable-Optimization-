@@ -12,7 +12,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Hybrid Quantum-Classical Timetable API", version="0.1.0")
     app.state.configuration = ConfigurationStore()
     app.state.experiments = ExperimentStore()
-    origins = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
+    origins = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8443,http://127.0.0.1:8443").split(",") if origin.strip()]
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
     app.include_router(router)
     return app

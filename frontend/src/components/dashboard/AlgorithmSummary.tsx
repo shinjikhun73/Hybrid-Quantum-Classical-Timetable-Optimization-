@@ -7,7 +7,7 @@ import type { Experiment } from '@/types'
 export default function AlgorithmSummary({ experiment }: { experiment: Experiment }) {
   return (
     <Card>
-      <CardHeader title="Algorithm execution summary" subtitle="Effort is counted in different units per algorithm and is not directly comparable." action={<Badge tone={experiment.origin === 'demo' ? 'demo' : 'actual'}>{experiment.origin === 'demo' ? 'Demonstration data' : 'Actual result'}</Badge>} />
+      <CardHeader title="Algorithm execution summary" subtitle="Effort is counted in different units per algorithm and is not directly comparable." action={<Badge tone="actual">Backend result</Badge>} />
       <div className="grid gap-3 p-5 sm:grid-cols-3">
         {experiment.results.map((r) => {
           const m = algorithmMeta[r.algorithm]

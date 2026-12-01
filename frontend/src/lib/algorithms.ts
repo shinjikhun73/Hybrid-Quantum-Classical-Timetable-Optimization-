@@ -6,6 +6,5 @@ export const algorithmMeta: Record<AlgorithmKey, { label: string; color: string;
 }
 
 export const isQuantum = (r: AlgorithmResult): r is QuantumResult => 'measurements' in r
-export const originBadge = (o: DataOrigin) =>
-  o === 'demo' ? { tone: 'demo' as const, label: 'Demonstration data' } : o === 'local' ? { tone: 'actual' as const, label: 'Actual · local run' } : { tone: 'actual' as const, label: 'Actual · backend' }
+export const originBadge = (_o: DataOrigin) => ({ tone: 'actual' as const, label: 'Backend result' })
 export const ALGORITHMS: AlgorithmKey[] = ['brute-force', 'backtracking', 'grover']

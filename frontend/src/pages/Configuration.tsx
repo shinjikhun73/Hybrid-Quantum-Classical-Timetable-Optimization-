@@ -8,7 +8,7 @@ import { Badge } from '@/components/shared/Badge'
 import ConfigSummary from '@/components/configuration/ConfigSummary'
 import ConstraintsTab from '@/components/configuration/ConstraintsTab'
 import { ClassroomsTab, CoursesTab, LecturersTab, TimeSlotsTab } from '@/components/configuration/tabs'
-import { saveConfiguration } from '@/services/configurationService'
+import { getConfiguration, saveConfiguration } from '@/services/configurationService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { toast } from '@/stores/toastStore'
 import { cn } from '@/lib/utils'
@@ -23,9 +23,14 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id']
 
 export default function Configuration() {
-  const { config, dirty, isSample, loadSample, reset, markSaved } = useConfigurationStore()
+  const { config, dirty, hydrate, reset, markSaved } = useConfigurationStore()
   const [tab, setTab] = useState<TabId>('courses')
-  const [confirm, setConfirm] = useState<'reset' | 'sample' | null>(null)
+  const [confirm, setConfirm] = useState<'reset' | 'reload' | null>(null)
+  const reload = useMutation({
+    mutationFn: getConfiguration,
+    onSuccess: (cfg) => { hydrate(cfg); toast.success('Configuration reloaded from backend') },
+    onError: () => toast.error('Could not load configuration. Check the backend connection.'),
+  })
   const save = useMutation({
     mutationFn: () => saveConfiguration(config),
     onSuccess: () => { markSaved(); toast.success('Configuration saved') },
@@ -38,8 +43,7 @@ export default function Configuration() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={dirty ? 'demo' : 'actual'}>{dirty ? 'Unsaved changes' : 'Saved'}</Badge>
-            {isSample && <Badge tone="demo">Sample dataset</Badge>}
-            <Button onClick={() => setConfirm('sample')}><Database className="size-4" />Load sample</Button>
+            <Button disabled={reload.isPending} onClick={() => setConfirm('reload')}><Database className="size-4" />Reload from backend</Button>
             <Button onClick={() => setConfirm('reset')}><RotateCcw className="size-4" />Reset</Button>
             <Button variant="primary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
               {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}Save configuration
@@ -68,11 +72,11 @@ export default function Configuration() {
       </div>
 
       {confirm && (
-        <Modal title={confirm === 'reset' ? 'Reset configuration' : 'Load sample dataset'} onClose={() => setConfirm(null)}
+        <Modal title={confirm === 'reset' ? 'Reset configuration' : 'Reload from backend'} onClose={() => setConfirm(null)}
           footer={<><Button onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button variant={confirm === 'reset' ? 'danger' : 'primary'} onClick={() => { confirm === 'reset' ? reset() : loadSample(); toast.success(confirm === 'reset' ? 'Configuration cleared' : 'Sample dataset loaded'); setConfirm(null) }}>
-              {confirm === 'reset' ? 'Reset' : 'Load sample'}</Button></>}>
-          <p className="text-sm">{confirm === 'reset' ? 'This removes all courses, lecturers, classrooms and time slots from the working configuration.' : 'This replaces the working configuration with the demonstration dataset (4 courses, 3 lecturers, 2 classrooms, 4 slots).'}</p>
+            <Button variant={confirm === 'reset' ? 'danger' : 'primary'} onClick={() => { if (confirm === 'reset') { reset(); toast.success('Configuration cleared') } else reload.mutate(); setConfirm(null) }}>
+              {confirm === 'reset' ? 'Reset' : 'Reload'}</Button></>}>
+          <p className="text-sm">{confirm === 'reset' ? 'This removes all courses, lecturers, classrooms and time slots from the working configuration.' : 'This discards unsaved edits and loads the configuration currently stored on the backend.'}</p>
         </Modal>
       )}
     </>

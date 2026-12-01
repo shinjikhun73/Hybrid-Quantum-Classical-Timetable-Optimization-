@@ -118,7 +118,7 @@ export default function Settings() {
       {confirm && (
         <Modal title="Erase all saved data" onClose={() => setConfirm(false)} footer={<><Button onClick={() => setConfirm(false)}>Cancel</Button>
           <Button variant="danger" onClick={() => { Object.keys(localStorage).filter((k) => k.startsWith('quantum-scheduler-')).forEach((k) => localStorage.removeItem(k)); location.reload() }}>Erase and reload</Button></>}>
-          <p className="text-sm">This removes your problem configuration, recorded experiments and settings, then reloads the app with the sample dataset.</p>
+          <p className="text-sm">This removes your problem configuration, recorded experiments and settings, then reloads the app with the configuration from the backend.</p>
         </Modal>
       )}
     </>

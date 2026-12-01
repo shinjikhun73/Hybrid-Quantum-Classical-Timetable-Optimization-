@@ -12,7 +12,7 @@ import { algorithmMeta, ALGORITHMS, originBadge } from '@/lib/algorithms'
 import { download, experimentsToCsv } from '@/lib/export'
 import { configurationIssues } from '@/lib/validation'
 import { useAllExperiments } from '@/hooks/useAllExperiments'
-import { generate, runBlocker } from '@/services/schedulingService'
+import { apiErrorMessage, generateAvailable, runBlocker } from '@/services/schedulingService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { useExperimentStore } from '@/stores/experimentStore'
 import { useGeneratorStore } from '@/stores/generatorStore'
@@ -31,7 +31,8 @@ export default function AlgorithmComparison() {
   const { iterations, shots, simulator } = useGeneratorStore()
   const record = useExperimentStore((s) => s.record)
   const { experiments, isLoading } = useAllExperiments()
-  const comparable = experiments.filter((e) => ALGORITHMS.every((a) => e.results.some((r) => r.algorithm === a)))
+  const CLASSICAL: AlgorithmKey[] = ['brute-force', 'backtracking']
+  const comparable = experiments.filter((e) => CLASSICAL.every((a) => e.results.some((r) => r.algorithm === a)))
   const [selId, setSelId] = useState<string | null>(null)
   const exp = comparable.find((e) => e.id === selId) ?? comparable[0]
   const res: Partial<Record<AlgorithmKey, AlgorithmResult>> = {}
@@ -40,9 +41,12 @@ export default function AlgorithmComparison() {
   const errors = configurationIssues(config).filter((i) => i.level === 'error')
   const blockers = ALGORITHMS.map((a) => runBlocker(a, config)).filter(Boolean)
   const run = useMutation({
-    mutationFn: async () => { const out = []; for (const a of ALGORITHMS) out.push(await generate(a, config, { iterations, shots, simulator })); return out },
-    onSuccess: (runs) => { const e = record(config, runs, 'Comparison run'); setSelId(e.id); toast.success(`Comparison ${e.id} recorded`) },
-    onError: () => toast.error('Comparison failed. Check the configuration or backend connection.'),
+    mutationFn: () => generateAvailable(ALGORITHMS, config, { iterations, shots, simulator }),
+    onSuccess: ({ runs, skipped }) => {
+      const e = record(config, runs, 'Comparison run'); setSelId(e.id); toast.success(`Comparison ${e.id} recorded`)
+      if (skipped.length) toast.info(`${skipped.map((k) => algorithmMeta[k].label).join(', ')} not available on the backend yet; compared classical only.`)
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, 'Comparison failed. Check the configuration or backend connection.')),
   })
   const exportExp = (kind: 'csv' | 'json') => {
     if (!exp) return
@@ -53,7 +57,7 @@ export default function AlgorithmComparison() {
   return (
     <>
       <PageHeader title="Algorithm Comparison" description="Side-by-side results for brute force, backtracking and Grover's algorithm on the same problem."
-        action={<Button variant="primary" disabled={run.isPending || errors.length > 0 || blockers.length > 0} onClick={() => run.mutate()}>{run.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}{run.isPending ? 'Running all three…' : 'Run comparison on current configuration'}</Button>} />
+        action={<Button variant="primary" disabled={run.isPending || errors.length > 0 || blockers.length > 0} onClick={() => run.mutate()}>{run.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}{run.isPending ? 'Running…' : 'Run comparison on current configuration'}</Button>} />
 
       <div className="mb-6 flex gap-3 rounded-xl border border-[#DDD5FA] bg-[#F9F8FE] p-4 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-quantum" />
@@ -80,12 +84,12 @@ export default function AlgorithmComparison() {
               <Button onClick={() => exportExp('json')}><Download className="size-4" />JSON</Button>
             </div>
           </div>
-          {exp.origin === 'demo' && <p className="rounded-lg border border-[#F6DFB2] bg-[#FFF9EC] px-4 py-2.5 text-sm text-[#7A5210]">This experiment is demonstration data, not produced by a solver run. Use the Run button to create real results.</p>}
 
           <div className="grid gap-4 md:grid-cols-3">
-            {ALGORITHMS.map((a) => { const r = res[a]!; return (
+            {ALGORITHMS.map((a) => { const r = res[a]; return (
               <Card key={a} className="p-5" >
                 <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><span className="size-2.5 rounded-full" style={{ background: algorithmMeta[a].color }} />{algorithmMeta[a].label}</div>
+                {!r ? <p className="text-sm text-muted">No result in this experiment. {a === 'grover' && 'The quantum solver is not implemented on the backend yet.'}</p> : <>
                 <p className="text-3xl font-semibold tracking-tight">{r.validSchedules}<span className="ml-1 text-sm font-normal text-muted">valid schedules</span></p>
                 <dl className="mt-3 space-y-1.5 text-xs">
                   <div className="flex justify-between"><dt className="text-muted">Execution time</dt><dd className="font-medium">{r.executionMs.toFixed(2)} ms</dd></div>
@@ -93,6 +97,7 @@ export default function AlgorithmComparison() {
                   {a === 'grover' && <div className="flex justify-between"><dt className="text-muted">Iterations</dt><dd className="font-medium">{r.iterations ?? 'n/a'}</dd></div>}
                   {a === 'grover' && <div className="flex justify-between"><dt className="text-muted">Success probability</dt><dd className="font-medium">{r.successProbability !== undefined ? `${(r.successProbability * 100).toFixed(1)}%` : 'n/a'}</dd></div>}
                 </dl>
+                </>}
               </Card>
             ) })}
           </div>

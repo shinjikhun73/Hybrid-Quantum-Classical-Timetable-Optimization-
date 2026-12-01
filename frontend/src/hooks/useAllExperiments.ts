@@ -3,7 +3,7 @@ import { getExperiments } from '@/services/schedulingService'
 import { useExperimentStore } from '@/stores/experimentStore'
 import type { Experiment } from '@/types'
 
-/** Recorded real experiments first, followed by demo (mock mode) or backend history. */
+/** Experiments recorded in this browser first, followed by backend history. */
 export function useAllExperiments() {
   const recorded = useExperimentStore((s) => s.experiments)
   const { data = [], isLoading, isError } = useQuery({ queryKey: ['experiments'], queryFn: getExperiments })

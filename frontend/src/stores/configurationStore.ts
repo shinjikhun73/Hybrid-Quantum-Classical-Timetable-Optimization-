@@ -1,12 +1,19 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { sampleConfiguration } from '@/data/mockData'
 import type { ProblemConfiguration } from '@/types'
 
 export type EntityKind = 'courses' | 'lecturers' | 'classrooms' | 'timeSlots'
 
 const sig = (c: ProblemConfiguration) => JSON.stringify(c)
-const sampleSig = sig(sampleConfiguration)
+
+/** Constraint definitions understood by the backend validator. Data itself comes from the API. */
+const CONSTRAINTS: ProblemConfiguration['constraints'] = [
+  { id: 'lecturer_conflict', label: 'Lecturer conflict', description: 'A lecturer cannot teach two courses in the same slot.', enabled: true },
+  { id: 'classroom_conflict', label: 'Classroom conflict', description: 'A classroom cannot host two courses in the same slot.', enabled: true },
+  { id: 'one_slot_per_course', label: 'Exactly one slot per course', description: 'Every course is assigned to exactly one time slot.', enabled: true },
+  { id: 'lecturer_availability', label: 'Lecturer availability', description: 'Courses only run in slots their lecturer is available.', enabled: true },
+]
+const EMPTY: ProblemConfiguration = { courses: [], lecturers: [], classrooms: [], timeSlots: [], constraints: CONSTRAINTS }
 
 /** Returns a message when the record is still referenced and cannot be removed. */
 export function usageBlocker(cfg: ProblemConfiguration, kind: EntityKind, id: string): string | null {
@@ -22,14 +29,12 @@ interface ConfigurationState {
   config: ProblemConfiguration
   /** Last saved snapshot (serialized) used for the unsaved-changes indicator. */
   savedSig: string
-  isSample: boolean
   dirty: boolean
   upsert: (kind: EntityKind, item: { id: string }, isEdit: boolean) => void
   remove: (kind: EntityKind, id: string) => string | null
   toggleConstraint: (id: string) => void
   hydrate: (config: ProblemConfiguration) => void
   markSaved: () => void
-  loadSample: () => void
   reset: () => void
 }
 
@@ -37,11 +42,10 @@ export const useConfigurationStore = create<ConfigurationState>()(
   persist(
     (set, get) => {
       const commit = (config: ProblemConfiguration) =>
-        set((s) => ({ config, isSample: sig(config) === sampleSig, dirty: sig(config) !== s.savedSig }))
+        set((s) => ({ config, dirty: sig(config) !== s.savedSig }))
       return {
-        config: sampleConfiguration,
-        savedSig: sampleSig,
-        isSample: true,
+        config: EMPTY,
+        savedSig: sig(EMPTY),
         dirty: false,
         upsert: (kind, item, isEdit) => {
           const cfg = get().config
@@ -65,12 +69,11 @@ export const useConfigurationStore = create<ConfigurationState>()(
           const cfg = get().config
           commit({ ...cfg, constraints: cfg.constraints.map((c) => (c.id === id ? { ...c, enabled: !c.enabled } : c)) })
         },
-        hydrate: (config) => set({ config, savedSig: sig(config), isSample: sig(config) === sampleSig, dirty: false }),
+        hydrate: (config) => set({ config, savedSig: sig(config), dirty: false }),
         markSaved: () => set((s) => ({ savedSig: sig(s.config), dirty: false })),
-        loadSample: () => commit(sampleConfiguration),
-        reset: () => commit({ ...sampleConfiguration, courses: [], lecturers: [], classrooms: [], timeSlots: [] }),
+        reset: () => commit({ ...get().config, courses: [], lecturers: [], classrooms: [], timeSlots: [] }),
       }
     },
-    { name: 'quantum-scheduler-config' },
+    { name: 'quantum-scheduler-config-v2' },
   ),
 )

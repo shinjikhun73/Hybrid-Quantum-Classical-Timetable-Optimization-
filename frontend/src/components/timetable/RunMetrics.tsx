@@ -4,11 +4,7 @@ import { algorithmMeta } from '@/lib/algorithms'
 import { fmt } from '@/lib/utils'
 import type { GeneratorRun, QuantumResult } from '@/types'
 
-const SOURCE = {
-  local: { tone: 'actual', label: 'Computed locally in browser' },
-  'local-simulation': { tone: 'quantum', label: 'Local simulation (not Qiskit Aer)' },
-  backend: { tone: 'actual', label: 'Backend result' },
-} as const
+const SOURCE = { backend: { tone: 'actual', label: 'Backend result' } } as const
 
 export default function RunMetrics({ run }: { run: GeneratorRun }) {
   const r = run.result
@@ -18,6 +14,9 @@ export default function RunMetrics({ run }: { run: GeneratorRun }) {
     [algorithmMeta[run.algorithm].effortLabel, fmt(r.effort), 'Not comparable across algorithms'],
     ['Valid schedules', fmt(run.totalValid), q ? 'Distinct valid states measured' : run.timetables.length < run.totalValid ? `First ${fmt(run.timetables.length)} stored` : undefined],
   ]
+  if (!q && r.firstValidEffort != null) {
+    stats.push(['First valid found at', fmt(r.firstValidEffort), `${r.effortUnit} until the first valid schedule`])
+  }
   if (q) {
     stats.push(['Success probability', `${((r.successProbability ?? 0) * 100).toFixed(1)}%`, `Measured: ${((q.measuredSuccessRate ?? 0) * 100).toFixed(1)}% of ${fmt(q.shots)} shots`])
     stats.push(['Grover iterations', String(q.iterations), `Optimal: ${q.optimalIterations} · ${fmt(q.markedStates ?? 0)} of ${fmt(q.totalStates ?? 0)} states marked`])
