@@ -27,7 +27,7 @@ export default function Dashboard() {
 
       <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#F6DFB2] bg-[#FFF9EC] px-4 py-3 text-sm text-[#7A5210]">
         <Info className="mt-0.5 size-4 shrink-0" />
-        <p>Mock-data mode: the dataset and experiment history below are demonstration data. Configuration counts and the valid-schedule total are computed locally from the current configuration; no solver or quantum simulation has been run.</p>
+        <p>The configuration and experiment history are loaded from the FastAPI backend. The valid-schedule value is a client-side preview; run a solver to record measured backend results.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
@@ -36,7 +36,7 @@ export default function Dashboard() {
         <KpiCard label="Classrooms" value={config.classrooms.length} icon={DoorOpen} />
         <KpiCard label="Time Slots" value={config.timeSlots.length} icon={CalendarClock} />
         <KpiCard label="Search Space" value={fmt(space)} hint={`${config.timeSlots.length}^${config.courses.length} schedules`} icon={Layers} accent="text-quantum bg-[#F1EEFD]" />
-        <KpiCard label="Valid Schedules" value={valid === null ? 'n/a' : fmt(valid)} hint="Enumerated locally" icon={CheckCircle2} accent="text-success bg-[#E7F7F0]" />
+        <KpiCard label="Valid Schedules" value={valid === null ? 'n/a' : fmt(valid)} hint="Client-side preview" icon={CheckCircle2} accent="text-success bg-[#E7F7F0]" />
       </div>
 
       {latest ? (

@@ -8,4 +8,4 @@ export interface GroverRequest {
   simulator: string
 }
 export const runGrover = async (req: GroverRequest) =>
-  (await api.post<QuantumResult>('/api/scheduling/grover', req)).data
+  (await api.post<{ result: QuantumResult }>('/api/scheduling/grover', req)).data.result

@@ -240,6 +240,8 @@ http://127.0.0.1:8000/docs
 
 > The backend must have its FastAPI application and API routes implemented before this command can work.
 
+The backend foundation is now available. Its route contract, run instructions, and test command are documented in [`backend/README.md`](backend/README.md).
+
 ## 9. Frontend Setup
 
 The frontend uses React and Node.js.
