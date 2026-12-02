@@ -1,11 +1,9 @@
-"""Load the real UniTime subproblem (unitime_seed.json) as a ProblemConfiguration.
+"""Load the cleaned real UniTime subproblem as a ProblemConfiguration.
 
-A separate loader so the original seed_loader.py and timetable_seed.json stay
-unchanged. Compared with seed_loader.py it also keeps each class's real allowed
-time options and each room's availability from the UniTime data.
-
-Make the data first:
-    python -m backend.app.database.data.import_unitime pu-fal07-cs.xml --solution pu-fal07-cs-cs.xml
+The file is produced by the data pipeline (raw -> extract -> clean -> transform -> validate):
+    python -m backend.app.database.pipeline
+Compared with seed_loader.py it also keeps each class's real allowed time options and
+each room's availability from the UniTime data.
 """
 from __future__ import annotations
 
@@ -18,16 +16,25 @@ from backend.app.schemas.scheduling import (
     Lecturer,
     ProblemConfiguration,
     SchedulingConstraint,
+    StudentGroup,
     TimeSlot,
 )
 
-UNITIME_FILE = Path(__file__).parent / "unitime_seed.json"
+UNITIME_FILE = Path(__file__).parent / "unitime" / "processed" / "unitime_seed.json"
 
 CONSTRAINT_LABELS = {
     "lecturer_conflict": "Lecturer conflict",
     "classroom_conflict": "Classroom conflict",
     "one_slot_per_course": "One slot per course",
     "lecturer_availability": "Lecturer availability",
+    "student_conflict": "Student conflict",
+}
+CONSTRAINT_DESCRIPTIONS = {
+    "lecturer_conflict": "A lecturer cannot teach two courses in the same slot.",
+    "classroom_conflict": "A room cannot host two courses in the same slot, or a slot in which it is booked.",
+    "one_slot_per_course": "Every course is assigned to exactly one time slot.",
+    "lecturer_availability": "Courses only run in slots allowed for the course and its lecturer.",
+    "student_conflict": "Courses that share students (UniTime SAME_STUDENTS / DIFF_TIME) cannot share a slot.",
 }
 
 
@@ -35,7 +42,7 @@ def load_unitime_data(path: Path = UNITIME_FILE) -> dict:
     if not path.exists():
         raise FileNotFoundError(
             f"UniTime data not found: {path}. "
-            "Run: python -m backend.app.database.data.import_unitime <pu-fal07-cs.xml> --solution <pu-fal07-cs-cs.xml>"
+            "Run: python -m backend.app.database.pipeline"
         )
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -49,6 +56,7 @@ def to_configuration(data: dict) -> ProblemConfiguration:
                 name=c["name"],
                 lecturer_id=c["lecturer_id"],
                 classroom_id=c.get("classroom_id"),
+                duration=c.get("duration", 1),
                 available_slots=[str(s) for s in c.get("available_slots", [])] or all_slots,
             )
             for c in data["courses"]
@@ -72,8 +80,13 @@ def to_configuration(data: dict) -> ProblemConfiguration:
             for s in data["time_slots"]
         ],
         constraints=[
-            SchedulingConstraint(id=key, label=CONSTRAINT_LABELS[key], enabled=bool(enabled))
+            SchedulingConstraint(id=key, label=CONSTRAINT_LABELS[key], description=CONSTRAINT_DESCRIPTIONS[key],
+                                 enabled=bool(enabled))
             for key, enabled in data["constraints"].items()
+        ],
+        student_groups=[
+            StudentGroup(id=g["id"], label=g.get("label", ""), course_ids=g["course_ids"])
+            for g in data.get("student_groups", [])
         ],
     )
 

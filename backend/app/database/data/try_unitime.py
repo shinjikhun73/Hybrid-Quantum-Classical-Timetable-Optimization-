@@ -1,6 +1,6 @@
 """Test run: brute force, backtracking and Grover on the real UniTime data.
 
-Does not change the backend, the API or the original seed data.
+Uses the cleaned dataset made by: python -m backend.app.database.pipeline
 Run from the repository root:
     python -m backend.app.database.data.try_unitime
 """

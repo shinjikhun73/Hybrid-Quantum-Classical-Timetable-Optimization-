@@ -21,27 +21,39 @@ Open `http://127.0.0.1:8000/docs` for the generated API documentation.
 - `POST /api/scheduling/grover` enumerates and validates the small search space through the shared engine to prepare a truth-table phase oracle, then runs the Grover circuit on Qiskit Aer and returns measured, decoded schedules. The legacy `simulator: "ideal"` request value is accepted and still runs the Aer circuit.
 - `POST /api/scheduling/compare` stores an in-memory experiment record; `GET /api/experiments` returns those records for the current process.
 
-The active configuration is the seed-42 benchmark in `app/database/data/timetable_seed.json` (4 courses, 4 slots), loaded by `seed_loader.py` and served in the same camel-case JSON schema as the frontend. The repository boundaries in `app/services/` are intentionally small so an upcoming PostgreSQL implementation can replace the in-memory stores without changing routes or solvers.
+The active configuration is the cleaned UniTime dataset described below (set `TIMETABLE_DATASET=seed` for the synthetic seed-42 benchmark in `app/database/data/timetable_seed.json`), served in the same camel-case JSON schema as the frontend. The repository boundaries in `app/services/` are intentionally small so an upcoming PostgreSQL implementation can replace the in-memory stores without changing routes or solvers.
 
 The quantum encoding uses `max(1, ceil(log2(number of time slots)))` qubits per course, with courses in configuration order and each slot represented by its index in `timeSlots`. Encodings beyond the available slot indexes are treated as unmarked states. This truth-table oracle is intended for small simulations and does not provide a scalable quantum speedup.
 
-## Real data: UniTime (Purdue, Fall 2007)
+## Data: real UniTime timetable (default)
 
-`app/database/data/unitime_seed.json` is a real 8-class, 4-slot subproblem (16 qubits) cut from the UniTime course timetabling benchmark. It is loaded by `unitime_loader.py` and is separate from the seed above; the API does not serve it by default.
+The API serves real data from the UniTime course timetabling benchmark (Purdue University, Computer Science, Fall 2007, https://www.unitime.org/uct_datasets.php). Set `TIMETABLE_DATASET=seed` to serve the synthetic seed-42 benchmark instead.
 
-```powershell
-python -m backend.app.database.data.try_unitime
-```
-
-runs brute force, backtracking and Grover on it and compares the result with where Purdue really placed the classes.
-
-To regenerate the JSON, download `pu-fal07-cs.xml` and its committed solution `pu-fal07-cs-cs.xml` from https://www.unitime.org/uct_datasets.php (they are not stored in this repository), then:
+The data is prepared by a step-by-step pipeline in `app/database/pipeline/`:
 
 ```powershell
-python -m backend.app.database.data.import_unitime pu-fal07-cs.xml --solution pu-fal07-cs-cs.xml --classes 8 --slots 4
+python -m backend.app.database.pipeline            # 8 classes x 4 slots = 16 qubits
+python -m backend.app.database.pipeline --classes 6 --slots 4
 ```
 
-Grover accepts at most 16 qubits (classes x ceil(log2(slots))); the importer warns when the output is larger.
+| Step | Module | Output (under `app/database/data/unitime/`) |
+|---|---|---|
+| 1 Acquire | `step1_acquire.py` | `raw/*.zip`, original downloads, SHA-256 verified, never edited |
+| 2 Extract | `step2_extract.py` | `interim/01_extracted/*.csv`, XML flattened to tables, nothing changed |
+| 3 Clean | `step3_clean.py` | `interim/02_cleaned/*.csv`, rules C1-C11: types, duplicates, broken references, missing values, prohibited options, room capacity, room sharing, committed classes as bookings, unschedulable classes, hard vs soft constraints, reference solution |
+| 4 Transform | `step4_transform.py` | Real subproblem in the project schema that fits the 16-qubit Grover limit |
+| 5 Validate | `step5_validate.py` | Checks V1-V6: schema, references, availability, qubit budget, Purdue's real placement passes our constraints, at least one valid timetable |
+| 6 Export | `step6_export.py` | `processed/unitime_seed.json` (read by `unitime_loader.py`) and `reports/pipeline_report.md` |
+
+`reports/pipeline_report.md` lists how many rows every rule changed. Data issues found in the source:
+
+- 80 different SAME_STUDENTS constraints reuse the id `89` (and 8 SAME_ROOM reuse `243`); constraints are keyed by their position in the file instead.
+- 143 of 175 classes to schedule have no instructor. Each gets its own placeholder lecturer rather than one shared "unknown" lecturer, which would invent clashes.
+- 455 classes are already committed (fixed). They become room and instructor bookings, so the free classes cannot take those rooms or times.
+
+Courses that share students (UniTime SAME_STUDENTS / DIFF_TIME) are exported as `studentGroups` and enforced by the `student_conflict` constraint in every solver. SPREAD constraints are balancing goals, not feasibility rules, and are not modelled.
+
+`python -m backend.app.database.data.try_unitime` runs brute force, backtracking and Grover on the dataset and compares the results with where Purdue really placed the classes.
 
 ## Test
 

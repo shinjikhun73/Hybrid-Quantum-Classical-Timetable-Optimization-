@@ -12,8 +12,9 @@ const CONSTRAINTS: ProblemConfiguration['constraints'] = [
   { id: 'classroom_conflict', label: 'Classroom conflict', description: 'A classroom cannot host two courses in the same slot.', enabled: true },
   { id: 'one_slot_per_course', label: 'Exactly one slot per course', description: 'Every course is assigned to exactly one time slot.', enabled: true },
   { id: 'lecturer_availability', label: 'Lecturer availability', description: 'Courses only run in slots their lecturer is available.', enabled: true },
+  { id: 'student_conflict', label: 'Student conflict', description: 'Courses that share students cannot share a slot.', enabled: true },
 ]
-const EMPTY: ProblemConfiguration = { courses: [], lecturers: [], classrooms: [], timeSlots: [], constraints: CONSTRAINTS }
+const EMPTY: ProblemConfiguration = { courses: [], lecturers: [], classrooms: [], timeSlots: [], constraints: CONSTRAINTS, studentGroups: [] }
 
 /** Returns a message when the record is still referenced and cannot be removed. */
 export function usageBlocker(cfg: ProblemConfiguration, kind: EntityKind, id: string): string | null {
@@ -62,6 +63,9 @@ export const useConfigurationStore = create<ConfigurationState>()(
           const blocker = usageBlocker(cfg, kind, id)
           if (blocker) return blocker
           let next: ProblemConfiguration = { ...cfg, [kind]: (cfg[kind] as { id: string }[]).filter((x) => x.id !== id) } as ProblemConfiguration
+          if (kind === 'courses' && next.studentGroups) {
+            next = { ...next, studentGroups: next.studentGroups.map((g) => ({ ...g, courseIds: g.courseIds.filter((c) => c !== id) })).filter((g) => g.courseIds.length > 1) }
+          }
           if (kind === 'timeSlots') {
             const strip = <T extends { availableSlots: string[] }>(xs: T[]) => xs.map((x) => ({ ...x, availableSlots: x.availableSlots.filter((s) => s !== id) }))
             next = { ...next, courses: strip(next.courses), lecturers: strip(next.lecturers), classrooms: strip(next.classrooms) }
@@ -75,7 +79,7 @@ export const useConfigurationStore = create<ConfigurationState>()(
         },
         hydrate: (config) => set({ config, savedSig: sig(config), dirty: false }),
         markSaved: () => set((s) => ({ savedSig: sig(s.config), dirty: false })),
-        reset: () => commit({ ...get().config, courses: [], lecturers: [], classrooms: [], timeSlots: [] }),
+        reset: () => commit({ ...get().config, courses: [], lecturers: [], classrooms: [], timeSlots: [], studentGroups: [] }),
       }
     },
     { name: 'quantum-scheduler-config-v2' },

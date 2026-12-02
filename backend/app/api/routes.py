@@ -27,8 +27,9 @@ def save_configuration(configuration: ProblemConfiguration, request: Request) ->
 
 @router.get("/datasets")
 def datasets(request: Request) -> list[dict[str, object]]:
-    configuration = request.app.state.configuration.get()
-    return [{"id": "active", "name": "Active timetable configuration", "courses": len(configuration.courses), "timeSlots": len(configuration.time_slots)}]
+    store = request.app.state.configuration
+    configuration = store.get()
+    return [{"id": store.dataset, "name": store.dataset_label, "courses": len(configuration.courses), "timeSlots": len(configuration.time_slots)}]
 
 
 @router.get("/datasets/active", response_model=ProblemConfiguration)
