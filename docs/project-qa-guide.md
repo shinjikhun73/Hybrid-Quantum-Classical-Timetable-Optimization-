@@ -8,7 +8,7 @@ This guide has two parts:
 - **Part A** lists what the project is still missing.
 - **Part B** answers each topic the report must cover: Grover introduction, methodology, tech stack, circuit, probability definitions, baseline, classical, quantum, results, comparison, noise and mitigation, and noise score.
 
-Every number here was measured on this code base. The noise figures come from an offline experiment (`backend/experiments/noise_study.py`). They are **not** produced by the app (see A1).
+Every number here was measured on this code base. The noise tables come from an offline experiment (`backend/experiments/noise_study.py`). Since A1 was fixed, the app's noisy simulator produces the same kind of scores for any run with 10 qubits or fewer.
 
 ---
 
@@ -16,11 +16,11 @@ Every number here was measured on this code base. The noise figures come from an
 
 | # | Gap | Why it matters | Suggested fix | Priority |
 |---|---|---|---|---|
-| A1 | **No noise anywhere in the app.** Both simulator choices in the UI (`aer_simulator`, `aer_statevector`) run the same ideal, noise-free statevector simulator (`backend/app/algorithms/grover.py`). | "Noise, mitigation" and "Noise score" are report topics, and the dropdown suggests a choice that does nothing. A lecturer who checks the code will notice. | Add a "noisy" simulator option (depolarizing + readout errors, or an IBM fake backend) and report a noise score per run. The ideas are already worked out offline in `backend/experiments/noise_study.py`. | High |
+| A1 | ~~No noise anywhere in the app.~~ **Fixed:** the new `aer_noisy` simulator (Quantum Solver page) runs an exact density-matrix simulation with CX, single-qubit and readout noise, applies readout mitigation, and reports the noise scores from B12. The ideal options are now labelled "ideal". It is limited to 10 qubits, so use the seed dataset. | — | — | Done |
 | A2 | **No real circuit in the app or the report.** The dashboard's `CircuitDiagram.tsx` is a hand-drawn schematic ("not an exported Qiskit circuit"), and `circuitText` is one sentence. | The circuit is required in the report. | **Done for the report:** Qiskit-rendered figures are in `docs/figures/` (see B4). Optional: add depth and CX count to the API result. | High |
-| A3 | **No resource count (depth, gate count).** | Without it, nobody can judge hardware feasibility or noise. | Measured offline (B4, B11). Add `circuitDepth` and `cxCount` to `QuantumResult`. | Medium |
-| A4 | **The root `README.md` is out of date.** It describes synthetic data and folders that don't exist (`quantum/`, `classical/`, top-level `main.py`). | First thing a marker reads. | Rewrite it around the real structure, the data pipeline, and the run commands. | High |
-| A5 | **The random-guess baseline isn't shown** in the UI. | It is the yardstick for every quantum claim (B6). | Show M/N next to "Theoretical success". | Medium |
+| A3 | ~~No resource count.~~ **Fixed:** every Grover result now includes `cxCount` (exact) and `circuitDepth` (within about 2%), shown as "Compiled circuit" in the results. | — | — | Done |
+| A4 | ~~The root README is out of date.~~ **Fixed:** rewritten for the real structure, the data pipeline, the noisy simulator and troubleshooting. | — | — | Done |
+| A5 | ~~Random-guess baseline not shown.~~ **Fixed:** results show "Random-guess baseline" (M/N) next to the theoretical success. | — | — | Done |
 | A6 | **Results come from single runs.** There are no repeats and no error bars. | Timings and measured success vary from run to run. | Run each algorithm 10 times and report mean ± standard deviation. Shot noise is ±0.1% at 1,024 shots (B5). | Medium |
 | A7 | **The comparison mixes different units and tasks.** Brute force and backtracking find *all* valid timetables, while Grover samples *one*. Grover's wall-clock time also includes building the oracle by checking every state. | Easy to misread as "Grover is slower" or "Grover is 6,000× faster". | Use the "find one valid timetable" comparison in B10. | Medium |
 | A8 | **Experiment history isn't saved** server-side: it lives only in memory and in the browser's localStorage. `backend/.data/experiments.sqlite3` is empty and unused. | History is lost when the server restarts. | Fine for a demo. Mention it as a limitation. | Low |
@@ -214,7 +214,7 @@ How to say it:
 - readout (measurement) errors
 - crosstalk
 
-The app simulates **none** of these (A1). Our offline study (`backend/experiments/noise_study.py`) ran the 8-qubit seed circuit (8,500 CX gates for 2 iterations) through Aer with these noise models:
+The app's ideal simulators include none of these. The `aer_noisy` simulator models gate and readout noise for up to 10 qubits. Our offline study (`backend/experiments/noise_study.py`) ran the 8-qubit seed circuit (8,500 CX gates for 2 iterations) through Aer with these noise models:
 - depolarizing noise, with the CX error p and single-qubit error p/10
 - symmetric readout error
 
@@ -239,7 +239,7 @@ The app simulates **none** of these (A1). Our offline study (`backend/experiment
 | Technique | What it does | Status |
 |---|---|---|
 | Classical post-selection | Every measured bitstring is re-validated classically, so noise can never return a wrong timetable; it only lowers the hit rate. Checking a timetable is cheap, so this costs almost nothing. | **Already in the project** |
-| Readout error mitigation | Calibrate the measurement confusion matrix and invert it | Demonstrated: 0.867 → 0.964 |
+| Readout error mitigation | Calibrate the measurement confusion matrix and invert it | **In the app** (noisy runs). Offline: 0.867 → 0.964 |
 | Fewer iterations under noise | Choose k for the best *noisy* success, not the ideal | Demonstrated (10⁻³ case) |
 | Smaller circuits | A constraint-based oracle instead of a truth table; heavier transpiler optimisation | Future work |
 | Zero-noise extrapolation, dynamical decoupling, Pauli twirling | Standard error-mitigation methods for hardware runs | Not implemented |
@@ -247,7 +247,7 @@ The app simulates **none** of these (A1). Our offline study (`backend/experiment
 
 ### B12. Noise score
 
-The project doesn't define a noise score yet (A1). We propose three, all computed from the shot counts:
+The app reports all three for every `aer_noisy` run (the "Noise score" panel on the Quantum Solver page). All three are computed from the shot counts:
 
 | Score | Formula | Meaning |
 |---|---|---|

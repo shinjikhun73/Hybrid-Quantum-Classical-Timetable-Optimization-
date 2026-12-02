@@ -8,6 +8,8 @@ interface GeneratorState {
   iterations: number | null
   shots: number
   simulator: string
+  cxError: number
+  readoutError: number
   runs: Partial<Record<AlgorithmKey, GeneratorRun>>
   activeKey: AlgorithmKey | null
   selected: number
@@ -15,6 +17,8 @@ interface GeneratorState {
   setIterations: (n: number | null) => void
   setShots: (n: number) => void
   setSimulator: (s: string) => void
+  setCxError: (p: number) => void
+  setReadoutError: (p: number) => void
   putRun: (run: GeneratorRun) => void
   removeRun: (k: AlgorithmKey) => void
   setRuns: (runs: GeneratorRun[]) => void
@@ -28,6 +32,8 @@ export const useGeneratorStore = create<GeneratorState>((set) => ({
   iterations: null,
   shots: initial.defaultShots,
   simulator: initial.defaultSimulator || 'aer_simulator',
+  cxError: 1e-3,
+  readoutError: 0.01,
   runs: {},
   activeKey: null,
   selected: 0,
@@ -35,6 +41,8 @@ export const useGeneratorStore = create<GeneratorState>((set) => ({
   setIterations: (iterations) => set({ iterations }),
   setShots: (shots) => set({ shots }),
   setSimulator: (simulator) => set({ simulator }),
+  setCxError: (cxError) => set({ cxError }),
+  setReadoutError: (readoutError) => set({ readoutError }),
   putRun: (run) => set((s) => ({ runs: { ...s.runs, [run.algorithm]: run }, activeKey: s.activeKey ?? run.algorithm })),
   removeRun: (k) => set((s) => {
     const runs = { ...s.runs }
