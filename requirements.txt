@@ -8,3 +8,6 @@ qiskit>=1.0
 qiskit-aer>=0.14
 numpy>=1.26
 matplotlib>=3.8
+
+# Only for rendering circuit figures (backend/experiments/draw_circuits.py).
+pylatexenc>=2.10

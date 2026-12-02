@@ -11,3 +11,11 @@ export async function getConfiguration(): Promise<ProblemConfiguration> {
 export async function saveConfiguration(cfg: ProblemConfiguration) {
   return (await api.post<ProblemConfiguration>('/api/configuration', cfg)).data
 }
+
+export interface DatasetInfo { id: string; name: string; courses: number; timeSlots: number; qubits: number; active: boolean }
+export async function getDatasets(): Promise<DatasetInfo[]> {
+  return (await api.get<DatasetInfo[]>('/api/datasets')).data
+}
+export async function getDataset(id: string): Promise<ProblemConfiguration> {
+  return (await api.get<ProblemConfiguration>(`/api/datasets/${id}`)).data
+}

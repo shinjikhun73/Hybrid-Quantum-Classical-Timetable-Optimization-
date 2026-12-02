@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from backend.app.algorithms.classical import backtracking, brute_force
 from backend.app.algorithms.grover import simulate_grover
 from backend.app.engine.validator import validate
+from backend.app.services.configuration import DATASETS, load_configuration
 from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
 
 router = APIRouter(prefix="/api")
@@ -27,14 +28,28 @@ def save_configuration(configuration: ProblemConfiguration, request: Request) ->
 
 @router.get("/datasets")
 def datasets(request: Request) -> list[dict[str, object]]:
-    store = request.app.state.configuration
-    configuration = store.get()
-    return [{"id": store.dataset, "name": store.dataset_label, "courses": len(configuration.courses), "timeSlots": len(configuration.time_slots)}]
+    """Every dataset the backend can serve; `active` marks the one loaded at startup."""
+    items = []
+    for dataset_id, (name, _) in DATASETS.items():
+        configuration = load_configuration(dataset_id)
+        slots = len(configuration.time_slots)
+        items.append({"id": dataset_id, "name": name, "courses": len(configuration.courses), "timeSlots": slots,
+                      "qubits": len(configuration.courses) * max(1, (slots - 1).bit_length()),
+                      "active": dataset_id == request.app.state.configuration.dataset})
+    return items
 
 
 @router.get("/datasets/active", response_model=ProblemConfiguration)
 def active_dataset(request: Request) -> ProblemConfiguration:
     return request.app.state.configuration.get()
+
+
+@router.get("/datasets/{dataset_id}", response_model=ProblemConfiguration)
+def dataset(dataset_id: str) -> ProblemConfiguration:
+    """A fresh copy of one dataset; the dashboard loads it into its working configuration."""
+    if dataset_id not in DATASETS:
+        raise HTTPException(status_code=404, detail=f"Unknown dataset {dataset_id!r}")
+    return load_configuration(dataset_id)
 
 
 @router.post("/scheduling/validate", response_model=Timetable)
@@ -61,7 +76,8 @@ def run_backtracking(payload: AlgorithmRequest) -> AlgorithmRunResponse:
 
 def _run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
     try:
-        return simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator)
+        return simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator,
+                               cx_error=payload.cx_error, readout_error=payload.readout_error)
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
 
