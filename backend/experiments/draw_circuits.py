@@ -30,11 +30,23 @@ def block(n, marked, k, name, title):
     fig = qc.draw("mpl", fold=-1, style="bw"); fig.suptitle(title, fontsize=13); fig.savefig(out / name, dpi=150, bbox_inches="tight")
     print("wrote", name)
 
-n8, m8 = marked_for("seed")
-block(n8, m8, 2, "grover_seed_8q.png", "Grover circuit, seed dataset: 8 qubits, 24 marked states, 2 iterations")
-n16, m16 = marked_for("unitime")
-block(n16, m16, 1, "grover_unitime_16q_one_iteration.png", "Grover circuit, UniTime dataset: 16 qubits, 288 marked states (one of 11 iterations shown)")
 
-d = create_diffusion_operator(n8); fig = d.draw("mpl", style="bw"); fig.suptitle("Diffuser (8 qubits): reflection about the uniform superposition", fontsize=12); fig.savefig(out / "diffuser_8q.png", dpi=150, bbox_inches="tight"); print("wrote diffuser")
-one = m8[0]
-o = create_phase_oracle(n8, {one}); fig = o.draw("mpl", style="bw"); fig.suptitle(f"Oracle term for one valid timetable |{one}>: X gates, multi-controlled Z, X gates", fontsize=12); fig.savefig(out / "oracle_one_state_8q.png", dpi=150, bbox_inches="tight"); print("wrote oracle", one)
+
+def main() -> None:
+    n8, m8 = marked_for("seed")
+    block(n8, m8, 2, "grover_seed_8q.png", "Grover circuit, seed dataset: 8 qubits, 24 marked states, 2 iterations")
+    n16, m16 = marked_for("unitime")
+    block(n16, m16, 1, "grover_unitime_16q_one_iteration.png", "Grover circuit, UniTime dataset: 16 qubits, 288 marked states (one of 11 iterations shown)")
+
+    d = create_diffusion_operator(n8); fig = d.draw("mpl", style="bw"); fig.suptitle("Diffuser (8 qubits): reflection about the uniform superposition", fontsize=12); fig.savefig(out / "diffuser_8q.png", dpi=150, bbox_inches="tight"); print("wrote diffuser")
+    one = m8[0]
+    o = create_phase_oracle(n8, {one}); fig = o.draw("mpl", style="bw"); fig.suptitle(f"Oracle term for one valid timetable |{one}>: X gates, multi-controlled Z, X gates", fontsize=12); fig.savefig(out / "oracle_one_state_8q.png", dpi=150, bbox_inches="tight"); print("wrote oracle", one)
+
+    full = create_phase_oracle(n8, set(m8))
+    fig = full.draw("mpl", style="bw", fold=60)
+    fig.suptitle(f"Complete oracle, seed dataset: one X / multi-controlled-Z / X block per valid timetable ({len(m8)} blocks)", fontsize=12)
+    fig.savefig(out / "oracle_full_seed_8q.png", dpi=110, bbox_inches="tight"); print("wrote full oracle")
+
+
+if __name__ == "__main__":
+    main()

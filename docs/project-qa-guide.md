@@ -21,10 +21,10 @@ Every number here was measured on this code base. The noise tables come from an 
 | A3 | ~~No resource count.~~ **Fixed:** every Grover result now includes `cxCount` (exact) and `circuitDepth` (within about 2%), shown as "Compiled circuit" in the results. | — | — | Done |
 | A4 | ~~The root README is out of date.~~ **Fixed:** rewritten for the real structure, the data pipeline, the noisy simulator and troubleshooting. | — | — | Done |
 | A5 | ~~Random-guess baseline not shown.~~ **Fixed:** results show "Random-guess baseline" (M/N) next to the theoretical success. | — | — | Done |
-| A6 | **Results come from single runs.** There are no repeats and no error bars. | Timings and measured success vary from run to run. | Run each algorithm 10 times and report mean ± standard deviation. Shot noise is ±0.1% at 1,024 shots (B5). | Medium |
+| A6 | ~~Results come from single runs.~~ **Fixed:** `python -m backend.experiments.repeated_runs` runs everything 10 times and writes mean ± standard deviation to [results/repeated_runs.md](results/repeated_runs.md) (see B9). | — | — | Done |
 | A7 | **The comparison mixes different units and tasks.** Brute force and backtracking find *all* valid timetables, while Grover samples *one*. Grover's wall-clock time also includes building the oracle by checking every state. | Easy to misread as "Grover is slower" or "Grover is 6,000× faster". | Use the "find one valid timetable" comparison in B10. | Medium |
 | A8 | **Experiment history isn't saved** server-side: it lives only in memory and in the browser's localStorage. `backend/.data/experiments.sqlite3` is empty and unused. | History is lost when the server restarts. | Fine for a demo. Mention it as a limitation. | Low |
-| A9 | **Leftover files:** `backend/app/quantum/_init_.py` (misspelled, empty), `backend/app/quantum/constrains.py` (empty), `pyproject.toml` package filter `timetabling*` (matches nothing). | Housekeeping. | Delete them or fix the names. | Low |
+| A9 | ~~Leftover files.~~ **Fixed:** removed the empty `quantum/_init_.py`, `quantum/constrains.py` and `backend/.data/experiments.sqlite3`. (`pyproject.toml`'s unused package filter is harmless and was left as is.) | — | — | Done |
 | A10 | **Environment:** the system Python has no project packages, and `pnpm` is broken (corepack missing). | Teammates may struggle to run the project. | Create `.venv` + `pip install -r requirements.txt`. For pnpm, `corepack enable` or `npm i -g pnpm`. | Low |
 | A11 | **Nothing on `existing-data` is committed yet** (pipeline, docs, figures, experiments). | Work can be lost and teammates can't see it. | Commit and push when the team has reviewed it. | High |
 
@@ -95,6 +95,10 @@ Architecture: the React dashboard calls the FastAPI REST API, which runs the sol
 
 ![Oracle for one marked state](figures/oracle_one_state_8q.png)
 
+**Complete oracle** for the seed dataset, all 24 blocks (one per valid timetable). This is the truth-table structure:
+
+![Complete oracle](figures/oracle_full_seed_8q.png)
+
 **Diffuser** (reflection about the average): H, X, multi-controlled Z, X, H on every qubit.
 
 ![Diffuser](figures/diffuser_8q.png)
@@ -110,7 +114,7 @@ Architecture: the React dashboard calls the FastAPI REST API, which runs the sol
 
 The oracle is a **truth table**: one multi-controlled Z per valid timetable (24 or 288) per iteration. That is why it is so large. See B8 for what this means.
 
-To regenerate the figures: `python -m backend.experiments.draw_circuits`.
+To regenerate the figures: `python -m backend.experiments.draw_circuits`. A test proves the figures show the same unitary the solver runs. Why the circuit is built this way, and which alternatives we rejected, is explained in [circuit-design-notes.md](circuit-design-notes.md).
 
 ### B5. Probability definitions
 
@@ -186,7 +190,7 @@ Ideal simulator, 1,024 shots, single run:
 | Grover simulation time (includes building the oracle) | ~106 ms | ~1,920 ms |
 | Matches Purdue's real timetable | — | 1 of the 288 valid timetables matches Purdue's placement of 7/8 classes |
 
-Times are from single runs on one laptop and vary between runs (A6).
+Times are from single runs on one laptop. **For the report, use the repeated-run table** in [results/repeated_runs.md](results/repeated_runs.md): 10 runs each, mean ± standard deviation. For example, on the real data Grover's measured success is 99.85 ± 0.11%, while brute force takes 1,388 ± 203 ms, backtracking 129 ± 49 ms and Grover 2,776 ± 310 ms. Counts, effort and success rates are stable. **Wall-clock times are not:** three batches on the same laptop gave brute-force means from 863 to 1,388 ms (power mode and background activity), so quote times as relative (backtracking ≈ 10× faster than brute force, Grover's simulation slowest), not as absolute values.
 
 ### B10. Comparison (classical vs quantum)
 
