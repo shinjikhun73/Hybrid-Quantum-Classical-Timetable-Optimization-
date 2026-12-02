@@ -32,6 +32,7 @@ export type ConstraintType =
   | 'classroom_conflict'
   | 'one_slot_per_course'
   | 'lecturer_availability'
+  | 'student_conflict'
 export interface SchedulingConstraint {
   id: ConstraintType
   label: string
@@ -44,6 +45,13 @@ export interface ProblemConfiguration {
   classrooms: Classroom[]
   timeSlots: TimeSlot[]
   constraints: SchedulingConstraint[]
+  /** Courses attended by the same students: no two may share a slot (student_conflict). */
+  studentGroups?: StudentGroup[]
+}
+export interface StudentGroup {
+  id: string
+  label: string
+  courseIds: string[]
 }
 export interface ScheduleAssignment {
   courseId: string
