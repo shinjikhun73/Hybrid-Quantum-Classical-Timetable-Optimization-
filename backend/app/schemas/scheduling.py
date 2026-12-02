@@ -40,7 +40,7 @@ class TimeSlot(APIModel):
 
 
 ConstraintId = Literal[
-    "lecturer_conflict", "classroom_conflict", "one_slot_per_course", "lecturer_availability"
+    "lecturer_conflict", "classroom_conflict", "one_slot_per_course", "lecturer_availability", "student_conflict"
 ]
 
 
@@ -51,12 +51,20 @@ class SchedulingConstraint(APIModel):
     enabled: bool = True
 
 
+class StudentGroup(APIModel):
+    """Courses attended by the same students: no two of them may share a time slot."""
+    id: str
+    label: str = ""
+    course_ids: list[str] = Field(alias="courseIds")
+
+
 class ProblemConfiguration(APIModel):
     courses: list[Course]
     lecturers: list[Lecturer]
     classrooms: list[Classroom]
     time_slots: list[TimeSlot] = Field(alias="timeSlots")
     constraints: list[SchedulingConstraint]
+    student_groups: list[StudentGroup] = Field(default_factory=list, alias="studentGroups")
 
     @model_validator(mode="after")
     def require_unique_ids(self) -> "ProblemConfiguration":

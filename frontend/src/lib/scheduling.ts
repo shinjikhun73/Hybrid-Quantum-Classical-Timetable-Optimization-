@@ -59,11 +59,25 @@ export function checkConstraints(cfg: ProblemConfiguration, slots: string[]): Co
     if (!l?.availableSlots.includes(slots[i]) || !c.availableSlots.includes(slots[i])) { av.push(`${c.id} cannot run in ${slots[i]} (lecturer ${c.lecturerId} or course unavailable)`); avC.push(c.id) }
   })
 
+  // Mirrors the backend: courses in one student group must all be in different slots.
+  const stu: string[] = [], stuC = new Set<string>()
+  for (const g of cfg.studentGroups ?? []) {
+    const seen = new Map<string, string>()
+    for (const id of g.courseIds) {
+      const i = cfg.courses.findIndex((c) => c.id === id)
+      if (i < 0) continue
+      const other = seen.get(slots[i])
+      if (other) { stu.push(`${other} and ${id} share students (${g.id}) but are both in ${slots[i]}`); stuC.add(other); stuC.add(id) }
+      else seen.set(slots[i], id)
+    }
+  }
+
   return [
     mk('lecturer_conflict', 'Lecturer conflict', lec, [...lecC]),
     mk('classroom_conflict', 'Classroom conflict', room, [...roomC]),
     mk('one_slot_per_course', 'Exactly one slot per course', one, oneC),
     mk('lecturer_availability', 'Lecturer availability', av, avC),
+    ...(cfg.constraints.some((c) => c.id === 'student_conflict') ? [mk('student_conflict', 'Student conflict', stu, [...stuC])] : []),
   ]
 }
 
