@@ -18,6 +18,7 @@ Further reading:
 - [docs/project-qa-guide.md](docs/project-qa-guide.md): methodology, circuits, probabilities, results, comparison, noise
 - [docs/unitime-data-report.md](docs/unitime-data-report.md): how the real data was cleaned
 - [docs/presentation-notes.md](docs/presentation-notes.md): talking points and expected questions
+- [docs/circuit-design-notes.md](docs/circuit-design-notes.md): why the circuit is built this way, and the alternatives we rejected
 - [backend/README.md](backend/README.md): API routes and backend details
 
 ## 1. Project structure
@@ -124,6 +125,7 @@ python -m pytest backend/tests                               # backend tests
 python -m backend.app.database.data.try_unitime              # all solvers vs Purdue's real timetable
 python -m backend.experiments.circuit_stats seed unitime     # compiled circuit size
 python -m backend.experiments.draw_circuits                  # circuit figures in docs/figures
+python -m backend.experiments.repeated_runs                  # 10 runs each, mean ± std -> docs/results (~2 minutes)
 python -m backend.experiments.noise_study                    # noise study (~25 minutes)
 ```
 

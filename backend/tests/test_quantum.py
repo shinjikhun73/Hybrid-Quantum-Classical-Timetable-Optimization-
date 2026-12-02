@@ -125,3 +125,25 @@ def test_grover_handles_a_problem_with_no_valid_schedules():
     assert response.result.measured_success_rate == 0
     assert response.timetables == []
     assert sum(item.count for item in response.result.measurements) == 64
+
+
+def test_report_figure_circuit_is_the_circuit_the_solver_runs():
+    """docs/figures draws the oracle and diffuser as labelled boxes; the solver inlines the same gates.
+    Both must be the same unitary, so the report figures are faithful to the code."""
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Operator
+
+    from backend.app.quantum.circuit import create_diffusion_operator
+    from backend.app.quantum.grover import build_grover_circuit
+    from backend.app.quantum.oracle import create_phase_oracle
+
+    n, marked, iterations = 6, {"000011", "010110", "111000"}, 2
+    boxed = QuantumCircuit(n)
+    boxed.h(range(n))
+    oracle = create_phase_oracle(n, marked).to_gate(label="Oracle")
+    diffuser = create_diffusion_operator(n).to_gate(label="Diffuser")
+    for _ in range(iterations):
+        boxed.append(oracle, range(n))
+        boxed.append(diffuser, range(n))
+    solver = build_grover_circuit(n, marked, iterations).remove_final_measurements(inplace=False)
+    assert Operator(boxed).equiv(Operator(solver))
