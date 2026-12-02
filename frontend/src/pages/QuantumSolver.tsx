@@ -32,11 +32,14 @@ export default function QuantumSolver() {
   }, [config, qubits, blockedByLimit])
 
   const sim = simulators.find((s) => s.id === g.simulator)
-  const blocker = blockedByLimit
+  const noisyLimit = sim?.noisy && sim.maxQubits && qubits > sim.maxQubits
+    ? `The noisy simulator is limited to ${sim.maxQubits} qubits (it stores a 2^n × 2^n density matrix); this problem needs ${qubits}. Use the seed dataset (8 qubits) or remove courses, or pick an ideal simulator.`
+    : null
+  const blocker = blockedByLimit ?? noisyLimit
 
   const record = useExperimentStore((s) => s.record)
   const run = useMutation({
-    mutationFn: () => generate('grover', config, { iterations: g.iterations, shots: g.shots, simulator: g.simulator }),
+    mutationFn: () => generate('grover', config, { iterations: g.iterations, shots: g.shots, simulator: g.simulator, cxError: g.cxError, readoutError: g.readoutError }),
     onSuccess: (r) => { g.putRun(r); record(config, [r], `Quantum · ${(r.result as QuantumResult).iterations} iterations`); g.setActive('grover'); toast.success(`Simulation finished: ${r.totalValid} valid schedule${r.totalValid === 1 ? '' : 's'} measured`) },
     onError: (e) => toast.error(apiErrorMessage(e, 'Simulation failed. Check the backend connection.')),
   })
@@ -51,6 +54,7 @@ export default function QuantumSolver() {
       <div className="space-y-6">
         <QuantumConfigCard qubits={qubits} space={2 ** qubits} marked={analysis?.M ?? null} optimal={analysis?.optimal ?? null}
           iterations={g.iterations} onIterations={g.setIterations} shots={g.shots} onShots={g.setShots} simulator={g.simulator} onSimulator={g.setSimulator}
+          noisy={!!sim?.noisy} cxError={g.cxError} onCxError={g.setCxError} readoutError={g.readoutError} onReadoutError={g.setReadoutError}
           running={run.isPending} hasResult={!!groverRun} blocker={blocker} onRun={() => run.mutate()}
           onReset={() => { g.removeRun('grover'); run.reset(); setBits('0'.repeat(qubits)); toast.info('Simulation reset') }} />
         <EncodingExplorer config={config} bits={effectiveBits} onBits={setBits} />

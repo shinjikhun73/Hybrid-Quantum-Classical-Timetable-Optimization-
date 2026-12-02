@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Database, Loader2, RotateCcw, Save } from 'lucide-react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import PageHeader from '@/components/shared/PageHeader'
 import Button from '@/components/shared/Button'
 import Modal from '@/components/shared/Modal'
@@ -8,7 +8,7 @@ import { Badge } from '@/components/shared/Badge'
 import ConfigSummary from '@/components/configuration/ConfigSummary'
 import ConstraintsTab from '@/components/configuration/ConstraintsTab'
 import { ClassroomsTab, CoursesTab, LecturersTab, TimeSlotsTab } from '@/components/configuration/tabs'
-import { getConfiguration, saveConfiguration } from '@/services/configurationService'
+import { getConfiguration, getDataset, getDatasets, saveConfiguration } from '@/services/configurationService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { toast } from '@/stores/toastStore'
 import { cn } from '@/lib/utils'
@@ -31,6 +31,16 @@ export default function Configuration() {
     onSuccess: (cfg) => { hydrate(cfg); toast.success('Configuration reloaded from backend') },
     onError: () => toast.error('Could not load configuration. Check the backend connection.'),
   })
+  const datasets = useQuery({ queryKey: ['datasets'], queryFn: getDatasets })
+  const loadDataset = useMutation({
+    mutationFn: getDataset,
+    onSuccess: (cfg, id) => {
+      hydrate(cfg)
+      const d = datasets.data?.find((x) => x.id === id)
+      toast.success(`Loaded ${d?.name ?? id}${d ? ` (${d.qubits} qubits)` : ''}`)
+    },
+    onError: () => toast.error('Could not load that dataset. Check the backend connection.'),
+  })
   const save = useMutation({
     mutationFn: () => saveConfiguration(config),
     onSuccess: () => { markSaved(); toast.success('Configuration saved') },
@@ -43,6 +53,14 @@ export default function Configuration() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={dirty ? 'demo' : 'actual'}>{dirty ? 'Unsaved changes' : 'Saved'}</Badge>
+            {datasets.data && (
+              <select aria-label="Load dataset" value="" disabled={loadDataset.isPending}
+                onChange={(e) => e.target.value && loadDataset.mutate(e.target.value)}
+                className="rounded-lg border border-line bg-white px-3 py-2 text-sm">
+                <option value="">Load dataset…</option>
+                {datasets.data.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.qubits} qubits</option>)}
+              </select>
+            )}
             <Button disabled={reload.isPending} onClick={() => setConfirm('reload')}><Database className="size-4" />Reload from backend</Button>
             <Button onClick={() => setConfirm('reset')}><RotateCcw className="size-4" />Reset</Button>
             <Button variant="primary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>

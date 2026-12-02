@@ -21,7 +21,7 @@ export async function getExperiment(id: string): Promise<Experiment | undefined>
 
 import type { AlgorithmKey, GeneratorRun } from '@/types'
 
-export interface GenerateOptions { iterations?: number | null; shots: number; simulator?: string }
+export interface GenerateOptions { iterations?: number | null; shots: number; simulator?: string; cxError?: number; readoutError?: number }
 const ENDPOINT: Record<AlgorithmKey, string> = {
   'brute-force': '/api/scheduling/brute-force',
   backtracking: '/api/scheduling/backtracking',
@@ -38,7 +38,7 @@ export function runBlocker(algorithm: AlgorithmKey, cfg: ProblemConfiguration) {
 export async function generate(algorithm: AlgorithmKey, cfg: ProblemConfiguration, opts: GenerateOptions): Promise<GeneratorRun> {
   const configSig = JSON.stringify(cfg)
   const finishedAt = () => new Date().toISOString()
-  const { data } = await api.post<{ result: AlgorithmResult; timetables: Timetable[] }>(ENDPOINT[algorithm], { configuration: cfg, iterations: opts.iterations ?? undefined, shots: opts.shots, simulator: opts.simulator })
+  const { data } = await api.post<{ result: AlgorithmResult; timetables: Timetable[] }>(ENDPOINT[algorithm], { configuration: cfg, iterations: opts.iterations ?? undefined, shots: opts.shots, simulator: opts.simulator, cxError: opts.cxError, readoutError: opts.readoutError })
   const timetables = data.timetables.filter((t) => t.valid)
   return { algorithm, result: data.result, timetables, totalValid: data.result.validSchedules, source: 'backend', configSig, finishedAt: finishedAt(), notes: [] }
 }

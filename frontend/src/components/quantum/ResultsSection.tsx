@@ -32,16 +32,34 @@ export default function ResultsSection({ config, run, stale, bits, onSelect }: {
     ['Valid measurements', fmt(validShots), `${((validShots / r.shots) * 100).toFixed(1)}%`],
     ['Invalid measurements', fmt(invalidShots), `${((invalidShots / r.shots) * 100).toFixed(1)}%`],
     ['Theoretical success', `${((r.successProbability ?? 0) * 100).toFixed(1)}%`, `${r.iterations} iteration${r.iterations === 1 ? '' : 's'}`],
+    ...(r.randomGuessProbability != null ? [['Random-guess baseline', `${(r.randomGuessProbability * 100).toFixed(2)}%`, 'M / N, one random timetable'] as [string, string, string]] : []),
+    ...(r.cxCount != null ? [['Compiled circuit', `${fmt(r.cxCount)} CX`, `depth ≈ ${fmt(r.circuitDepth ?? 0)}`] as [string, string, string]] : []),
   ]
+  const nz = r.noise
+  const pct = (v: number | null | undefined, d = 1) => (v == null ? '—' : `${(v * 100).toFixed(d)}%`)
   return (
     <Card>
       <CardHeader title="D · Simulation results" subtitle={`${r.simulator} · ${new Date(run.finishedAt).toLocaleTimeString('en-GB')}`}
         action={<Badge tone="actual">Qiskit Aer · backend</Badge>} />
       <div className="space-y-6 p-5">
         {stale && <p className="rounded-lg border border-[#F6DFB2] bg-[#FFF9EC] px-3 py-2 text-sm text-[#7A5210]">The configuration changed after this simulation. Run again to refresh.</p>}
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
           {tiles.map(([k, v, h]) => <div key={k}><p className="text-xs text-muted">{k}</p><p className="text-xl font-semibold tracking-tight">{v}</p>{h && <p className="text-[11px] text-muted">{h}</p>}</div>)}
         </div>
+
+        {nz && (
+          <div className="rounded-lg border border-line bg-surface p-4">
+            <h3 className="text-sm font-semibold">Noise score</h3>
+            <p className="mt-0.5 text-[11px] text-muted">CX error {nz.cxError.toExponential(0)} · single-qubit error {(nz.cxError / 10).toExponential(0)} · readout error {pct(nz.readoutError)}</p>
+            <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-5">
+              <div><p className="text-xs text-muted">Ideal success</p><p className="text-xl font-semibold tracking-tight">{pct(nz.idealSuccess)}</p><p className="text-[11px] text-muted">Same circuit, no noise</p></div>
+              <div><p className="text-xs text-muted">Noisy success</p><p className="text-xl font-semibold tracking-tight">{pct(nz.noisySuccess)}</p><p className="text-[11px] text-muted">Valid shots / all shots</p></div>
+              <div><p className="text-xs text-muted">After readout mitigation</p><p className="text-xl font-semibold tracking-tight">{pct(nz.mitigatedSuccess)}</p><p className="text-[11px] text-muted">{nz.mitigatedSuccess == null ? 'No readout error to undo' : 'Confusion matrix inverted'}</p></div>
+              <div><p className="text-xs text-muted">Advantage retention</p><p className={cn('text-xl font-semibold tracking-tight', (nz.advantageRetention ?? 0) < 0.1 && 'text-[#9B3030]')}>{nz.advantageRetention == null ? '—' : nz.advantageRetention.toFixed(2)}</p><p className="text-[11px] text-muted">1 = unaffected · 0 = random guessing</p></div>
+              <div><p className="text-xs text-muted">Hellinger fidelity</p><p className="text-xl font-semibold tracking-tight">{nz.hellingerFidelity.toFixed(2)}</p><p className="text-[11px] text-muted">Noisy vs ideal histogram</p></div>
+            </div>
+          </div>
+        )}
 
         <div>
           <div className="mb-3 flex flex-wrap items-center gap-2">

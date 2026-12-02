@@ -114,6 +114,9 @@ class AlgorithmRequest(APIModel):
     iterations: int | None = None
     shots: int = 1024
     simulator: str = "aer_simulator"
+    # Used only by the noisy simulator ("aer_noisy"); defaults are hardware-like.
+    cx_error: float = Field(default=1e-3, ge=0, le=0.5, alias="cxError")
+    readout_error: float = Field(default=0.01, ge=0, lt=0.5, alias="readoutError")
 
 
 class AlgorithmRunResponse(APIModel):
@@ -128,6 +131,17 @@ class MeasurementResult(APIModel):
     valid: bool
 
 
+class NoiseReport(APIModel):
+    """Noise scores for one noisy run (see docs/project-qa-guide.md, B12)."""
+    cx_error: float = Field(alias="cxError")
+    readout_error: float = Field(alias="readoutError")
+    ideal_success: float = Field(alias="idealSuccess")
+    noisy_success: float = Field(alias="noisySuccess")
+    mitigated_success: float | None = Field(default=None, alias="mitigatedSuccess")
+    advantage_retention: float | None = Field(default=None, alias="advantageRetention")
+    hellinger_fidelity: float = Field(alias="hellingerFidelity")
+
+
 class QuantumResult(AlgorithmResult):
     algorithm: Literal["grover"] = "grover"
     qubits: int
@@ -139,6 +153,10 @@ class QuantumResult(AlgorithmResult):
     optimal_iterations: int = Field(alias="optimalIterations")
     measured_success_rate: float = Field(alias="measuredSuccessRate")
     circuit_text: str | None = Field(default=None, alias="circuitText")
+    random_guess_probability: float | None = Field(default=None, alias="randomGuessProbability")
+    cx_count: int | None = Field(default=None, alias="cxCount")
+    circuit_depth: int | None = Field(default=None, alias="circuitDepth")
+    noise: NoiseReport | None = None
 
 
 class QuantumRunResponse(APIModel):

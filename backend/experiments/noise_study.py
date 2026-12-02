@@ -49,13 +49,14 @@ def mitigate_readout(counts, ro):
     q = np.clip(t.reshape(N), 0, None); q /= q.sum()
     return sum(q[int(b, 2)] for b in marked)
 
-ideal = {k: run(k, 0, 0) for k in (1, 2)}
-for k in (1, 2):
-    print(f"ideal k={k}: success={success(ideal[k]):.3f}")
-print("\np2(cx)   ro    k  success  vs_baseline  hellinger_vs_ideal  ro_mitigated")
-for p2, ro in [(1e-5, 0), (1e-4, 0), (1e-3, 0), (0, 0.02), (1e-5, 0.02)]:
+if __name__ == "__main__":
+    ideal = {k: run(k, 0, 0) for k in (1, 2)}
     for k in (1, 2):
-        t = time.time(); c = run(k, p2, ro)
-        s = success(c); h = hellinger_fidelity(c, ideal[k])
-        mit = f"{mitigate_readout(c, ro):.3f}" if ro else "-"
-        print(f"{p2:<8g} {ro:<5g} {k}  {s:.3f}    x{s/(M/N):5.2f}       {h:.3f}              {mit}   ({time.time()-t:.0f}s)", flush=True)
+        print(f"ideal k={k}: success={success(ideal[k]):.3f}")
+    print("\np2(cx)   ro    k  success  vs_baseline  hellinger_vs_ideal  ro_mitigated")
+    for p2, ro in [(1e-5, 0), (1e-4, 0), (1e-3, 0), (0, 0.02), (1e-5, 0.02)]:
+        for k in (1, 2):
+            t = time.time(); c = run(k, p2, ro)
+            s = success(c); h = hellinger_fidelity(c, ideal[k])
+            mit = f"{mitigate_readout(c, ro):.3f}" if ro else "-"
+            print(f"{p2:<8g} {ro:<5g} {k}  {s:.3f}    x{s/(M/N):5.2f}       {h:.3f}              {mit}   ({time.time()-t:.0f}s)", flush=True)

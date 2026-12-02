@@ -102,6 +102,24 @@ export interface QuantumResult extends AlgorithmResult {
   measuredSuccessRate?: number
   /** Circuit text exported by the backend (e.g. Qiskit drawing), when available. */
   circuitText?: string
+  /** M / N: chance that one random timetable is valid (the baseline). */
+  randomGuessProbability?: number
+  /** CX gates after compiling to the CX + single-qubit basis real devices use. */
+  cxCount?: number
+  /** Circuit depth after compiling (close estimate). */
+  circuitDepth?: number
+  /** Present only for runs on the noisy simulator. */
+  noise?: NoiseReport | null
+}
+export interface NoiseReport {
+  cxError: number
+  readoutError: number
+  idealSuccess: number
+  noisySuccess: number
+  mitigatedSuccess: number | null
+  /** 1 = noise changed nothing, 0 = no better than random guessing. */
+  advantageRetention: number | null
+  hellingerFidelity: number
 }
 export type RunSource = 'backend'
 export interface GeneratorRun {
