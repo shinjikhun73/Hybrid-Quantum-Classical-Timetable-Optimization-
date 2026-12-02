@@ -4,12 +4,14 @@ export type FormValues = Record<string, string | string[]>
 export type FormErrors = Record<string, string>
 
 const ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/
+/** Time slots may also be plain numbers, as in the seed and UniTime data (0, 1, 2, 3). */
+const SLOT_ID_RE = /^(?:[A-Za-z][A-Za-z0-9_-]*|\d+)$/
 const str = (v: string | string[] | undefined) => (Array.isArray(v) ? '' : (v ?? '')).trim()
 
-function checkId(v: FormValues, existing: string[], editing: boolean, e: FormErrors) {
+function checkId(v: FormValues, existing: string[], editing: boolean, e: FormErrors, re = ID_RE) {
   const id = str(v.id)
   if (!id) e.id = 'ID is required'
-  else if (!ID_RE.test(id)) e.id = 'Start with a letter; letters, digits, - and _ only'
+  else if (!re.test(id)) e.id = re === SLOT_ID_RE ? 'A number, or start with a letter; letters, digits, - and _ only' : 'Start with a letter; letters, digits, - and _ only'
   else if (id.length > 12) e.id = 'Maximum 12 characters'
   else if (!editing && existing.some((x) => x.toLowerCase() === id.toLowerCase())) e.id = `ID "${id}" already exists`
 }
@@ -47,7 +49,7 @@ export const validateClassroom = (cfg: ProblemConfiguration, v: FormValues, edit
 }
 export const validateTimeSlot = (cfg: ProblemConfiguration, v: FormValues, editing: boolean): FormErrors => {
   const e: FormErrors = {}
-  checkId(v, cfg.timeSlots.map((c) => c.id), editing, e)
+  checkId(v, cfg.timeSlots.map((c) => c.id), editing, e, SLOT_ID_RE)
   checkName(v, e, 'label')
   const s = str(v.start), en = str(v.end)
   if (!s) e.start = 'Required'

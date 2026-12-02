@@ -4,6 +4,8 @@ export interface Course {
   id: string
   name: string
   lecturerId: string
+  /** Fixed room for this course; when absent the course may use any free room. */
+  classroomId?: string | null
   duration: number
   availableSlots: SlotId[]
 }

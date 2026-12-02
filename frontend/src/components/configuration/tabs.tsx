@@ -40,6 +40,7 @@ export function CoursesTab() {
     { key: 'id', label: 'Course ID', type: 'text', lockOnEdit: true, placeholder: 'C05' },
     { key: 'name', label: 'Course name', type: 'text', placeholder: 'e.g. Algorithms' },
     { key: 'lecturerId', label: 'Assigned lecturer', type: 'select', options: config.lecturers.map((l) => ({ value: l.id, label: `${l.id} — ${l.name}` })) },
+    { key: 'classroomId', label: 'Fixed room', type: 'select', options: [{ value: '', label: 'Any free room' }, ...config.classrooms.map((r) => ({ value: r.id, label: `${r.id} — ${r.name}` }))], hint: 'A fixed room makes courses that share it unable to share a slot.' },
     { key: 'duration', label: 'Duration (hours)', type: 'number' },
     { key: 'availableSlots', label: 'Available time slots', type: 'slots' },
   ]
@@ -50,12 +51,13 @@ export function CoursesTab() {
         { header: 'ID', render: (c) => <span className="font-mono text-xs">{c.id}</span> },
         { header: 'Name', render: (c) => <span className="font-medium">{c.name}</span> },
         { header: 'Lecturer', render: (c) => c.lecturerId },
+        { header: 'Room', render: (c) => c.classroomId ?? <span className="text-muted">Any</span> },
         { header: 'Duration', render: (c) => `${c.duration} h` },
         { header: 'Available slots', render: (c) => <SlotChips ids={c.availableSlots} label={slotLabel} total={slotOptions.length} /> },
       ]}
-      newValues={() => ({ id: nextId('C', config.courses.map((c) => c.id)), name: '', lecturerId: '', duration: '2', availableSlots: slotOptions.map((o) => o.value) })}
-      toValues={(c) => ({ id: c.id, name: c.name, lecturerId: c.lecturerId, duration: num(c.duration), availableSlots: c.availableSlots })}
-      build={(v) => ({ id: s(v.id), name: s(v.name), lecturerId: s(v.lecturerId), duration: Number(v.duration), availableSlots: v.availableSlots as string[] })}
+      newValues={() => ({ id: nextId('C', config.courses.map((c) => c.id)), name: '', lecturerId: '', classroomId: '', duration: '2', availableSlots: slotOptions.map((o) => o.value) })}
+      toValues={(c) => ({ id: c.id, name: c.name, lecturerId: c.lecturerId, classroomId: c.classroomId ?? '', duration: num(c.duration), availableSlots: c.availableSlots })}
+      build={(v) => ({ id: s(v.id), name: s(v.name), lecturerId: s(v.lecturerId), classroomId: s(v.classroomId) || null, duration: Number(v.duration), availableSlots: v.availableSlots as string[] })}
       validate={(v, e) => validateCourse(config, v, e)}
       onSave={save('courses', 'Course')} onDelete={del('courses', 'Course')}
       searchText={(c) => `${c.id} ${c.name} ${c.lecturerId}`}
