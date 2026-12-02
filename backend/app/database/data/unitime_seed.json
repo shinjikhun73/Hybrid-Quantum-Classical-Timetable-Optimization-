@@ -1,0 +1,267 @@
+{
+  "dataset": {
+    "id": "unitime-pu-fal07-cs-8x4",
+    "name": "UniTime 2007Fal pu-fal07-cs (real Purdue data, subproblem)",
+    "description": "Real subproblem cut from the UniTime course timetabling benchmark (Purdue University). Source: https://www.unitime.org/uct_datasets.php",
+    "source_term": "2007Fal",
+    "source_classes_total": 630
+  },
+  "lecturers": [
+    {
+      "id": "NA948",
+      "name": "No instructor listed (class 948)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "NA967",
+      "name": "No instructor listed (class 967)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "NA970",
+      "name": "No instructor listed (class 970)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "NA972",
+      "name": "No instructor listed (class 972)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "NA929",
+      "name": "No instructor listed (class 929)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "NA933",
+      "name": "No instructor listed (class 933)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "NA936",
+      "name": "No instructor listed (class 936)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "NA924",
+      "name": "No instructor listed (class 924)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "classrooms": [
+    {
+      "id": "R71",
+      "name": "Purdue room 71",
+      "capacity": 24,
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "R78",
+      "name": "Purdue room 78",
+      "capacity": 30,
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "time_slots": [
+    {
+      "id": 0,
+      "name": "Fri 09:30",
+      "start_time": "09:30",
+      "end_time": "11:30",
+      "day": "Friday"
+    },
+    {
+      "id": 1,
+      "name": "Fri 11:30",
+      "start_time": "11:30",
+      "end_time": "13:30",
+      "day": "Friday"
+    },
+    {
+      "id": 2,
+      "name": "Fri 13:30",
+      "start_time": "13:30",
+      "end_time": "15:30",
+      "day": "Friday"
+    },
+    {
+      "id": 3,
+      "name": "Fri 15:30",
+      "start_time": "15:30",
+      "end_time": "17:30",
+      "day": "Friday"
+    }
+  ],
+  "courses": [
+    {
+      "id": "C1",
+      "name": "Purdue CS class 948 (offering -, limit 22)",
+      "unitime_class_id": "948",
+      "lecturer_id": "NA948",
+      "classroom_id": "R71",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "C2",
+      "name": "Purdue CS class 967 (offering -, limit 22)",
+      "unitime_class_id": "967",
+      "lecturer_id": "NA967",
+      "classroom_id": "R71",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "C3",
+      "name": "Purdue CS class 970 (offering -, limit 22)",
+      "unitime_class_id": "970",
+      "lecturer_id": "NA970",
+      "classroom_id": "R71",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "C4",
+      "name": "Purdue CS class 972 (offering -, limit 22)",
+      "unitime_class_id": "972",
+      "lecturer_id": "NA972",
+      "classroom_id": "R71",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "C5",
+      "name": "Purdue CS class 929 (offering 145, limit 27)",
+      "unitime_class_id": "929",
+      "lecturer_id": "NA929",
+      "classroom_id": "R78",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "C6",
+      "name": "Purdue CS class 933 (offering 145, limit 27)",
+      "unitime_class_id": "933",
+      "lecturer_id": "NA933",
+      "classroom_id": "R78",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "C7",
+      "name": "Purdue CS class 936 (offering 145, limit 27)",
+      "unitime_class_id": "936",
+      "lecturer_id": "NA936",
+      "classroom_id": "R78",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "C8",
+      "name": "Purdue CS class 924 (offering 652, limit 27)",
+      "unitime_class_id": "924",
+      "lecturer_id": "NA924",
+      "classroom_id": "R78",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "constraints": {
+    "lecturer_conflict": true,
+    "classroom_conflict": true,
+    "lecturer_availability": true,
+    "one_slot_per_course": true
+  },
+  "reference_solution": {
+    "C1": 3,
+    "C2": 0,
+    "C3": 1,
+    "C4": 2,
+    "C5": 3,
+    "C6": 1,
+    "C7": 2,
+    "C8": null
+  }
+}

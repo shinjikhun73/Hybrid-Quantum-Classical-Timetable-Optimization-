@@ -62,7 +62,7 @@ def _run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
     try:
         return simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator)
     except ValueError as error:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
 
 
 @router.post("/scheduling/grover", response_model=QuantumRunResponse)

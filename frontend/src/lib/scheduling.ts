@@ -29,13 +29,22 @@ export function checkConstraints(cfg: ProblemConfiguration, slots: string[]): Co
         lecC.add(cfg.courses[i].id); lecC.add(cfg.courses[j].id)
       }
 
+  // Mirrors the backend: a course with classroomId must get that room; the rest share the remaining free rooms.
   const room: string[] = [], roomC = new Set<string>()
   for (const slot of new Set(slots)) {
     const here = cfg.courses.filter((_, i) => slots[i] === slot)
-    const rooms = cfg.classrooms.filter((r) => r.availableSlots.includes(slot)).length
-    if (here.length > rooms) {
-      room.push(`${slot}: ${here.length} courses but ${rooms} classroom${rooms === 1 ? '' : 's'} available`)
-      here.forEach((c) => roomC.add(c.id))
+    const open = cfg.classrooms.filter((r) => r.availableSlots.includes(slot))
+    const fixed = new Map<string, string[]>()
+    for (const c of here) if (c.classroomId) fixed.set(c.classroomId, [...(fixed.get(c.classroomId) ?? []), c.id])
+    for (const [rid, ids] of fixed) {
+      if (ids.length > 1) { room.push(`Room ${rid} hosts ${ids.join(' and ')} in ${slot}`); ids.forEach((id) => roomC.add(id)) }
+      if (!open.some((r) => r.id === rid)) { room.push(`Room ${rid} is unavailable in ${slot}`); ids.forEach((id) => roomC.add(id)) }
+    }
+    const floating = here.filter((c) => !c.classroomId)
+    const free = open.filter((r) => !fixed.has(r.id)).length
+    if (floating.length > free) {
+      room.push(`${slot}: ${floating.length} course${floating.length === 1 ? '' : 's'} without a fixed room but ${free} free classroom${free === 1 ? '' : 's'}`)
+      floating.forEach((c) => roomC.add(c.id))
     }
   }
 
@@ -63,13 +72,15 @@ export function validate(cfg: ProblemConfiguration, slots: string[]) {
   const checks = checkConstraints(cfg, slots).filter((c) => c.enabled)
   const conflicts = checks.flatMap((c) => c.details)
   const conflictCourses = [...new Set(checks.flatMap((c) => c.courses))]
+  // Fixed rooms are reserved first so a floating course never takes a room another course is tied to.
   const used = new Map<string, Set<string>>()
+  const taken = (slot: string) => { if (!used.has(slot)) used.set(slot, new Set()); return used.get(slot)! }
+  cfg.courses.forEach((c, i) => { if (c.classroomId) taken(slots[i]).add(c.classroomId) })
   const assignments: ScheduleAssignment[] = cfg.courses.map((course, i) => {
     const slot = slots[i]
-    const taken = used.get(slot) ?? new Set<string>()
-    const room = cfg.classrooms.find((r) => r.availableSlots.includes(slot) && !taken.has(r.id))
-    if (room) taken.add(room.id)
-    used.set(slot, taken)
+    if (course.classroomId) return { courseId: course.id, lecturerId: course.lecturerId, classroomId: course.classroomId, slotId: slot }
+    const room = cfg.classrooms.find((r) => r.availableSlots.includes(slot) && !taken(slot).has(r.id))
+    if (room) taken(slot).add(room.id)
     return { courseId: course.id, lecturerId: course.lecturerId, classroomId: room?.id ?? '—', slotId: slot }
   })
   return { valid: conflicts.length === 0, conflicts, conflictCourses, assignments }

@@ -21,6 +21,10 @@ export function usageBlocker(cfg: ProblemConfiguration, kind: EntityKind, id: st
     const used = cfg.courses.filter((c) => c.lecturerId === id).map((c) => c.id)
     if (used.length) return `Lecturer ${id} teaches ${used.join(', ')}. Reassign those courses first.`
   }
+  if (kind === 'classrooms') {
+    const used = cfg.courses.filter((c) => c.classroomId === id).map((c) => c.id)
+    if (used.length) return `Room ${id} is the fixed room of ${used.join(', ')}. Change those courses first.`
+  }
   return null
 }
 
