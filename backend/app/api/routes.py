@@ -6,10 +6,11 @@ from backend.app.algorithms.branch_and_bound import branch_and_bound
 from backend.app.algorithms.classical import backtracking, brute_force
 from backend.app.algorithms.gas import simulate_gas
 from backend.app.algorithms.grover import simulate_grover
+from backend.app.algorithms.qaoa import simulate_qaoa
 from backend.app.engine.limits import SearchSpaceTooLarge, check_classical_search_space
 from backend.app.engine.validator import validate
 from backend.app.services.configuration import DATASETS, load_configuration
-from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, GasRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
+from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, GasRunResponse, QaoaRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
 
 router = APIRouter(prefix="/api")
 
@@ -120,6 +121,16 @@ def run_gas_route(payload: AlgorithmRequest) -> GasRunResponse:
     The 16-qubit instance needs a 24-qubit simulation and can take many minutes."""
     try:
         return simulate_gas(payload.configuration, payload.rounds_without_improvement, payload.seed)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+
+
+@router.post("/scheduling/qaoa", response_model=QaoaRunResponse)
+@router.post("/algorithms/qaoa", response_model=QaoaRunResponse)
+def run_qaoa_route(payload: AlgorithmRequest) -> QaoaRunResponse:
+    """QAOA with `layers` (p = 1..3) on the same cost function (ideal simulator). Max 16 data qubits."""
+    try:
+        return simulate_qaoa(payload.configuration, payload.layers, payload.seed)
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
 
