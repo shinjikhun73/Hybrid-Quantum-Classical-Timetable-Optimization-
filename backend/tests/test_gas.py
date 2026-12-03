@@ -70,6 +70,22 @@ def test_gas_never_counts_solutions_classically(monkeypatch):
     assert run_gas(load_configuration("unitime-small"), seed=0).best_cost >= 0
 
 
+def test_on_round_sees_every_round_as_it_happens():
+    """The progress hook is called once per round, in order, with the same rounds the run returns."""
+    seen = []
+    run = run_gas(load_configuration("unitime-small"), seed=0, on_round=seen.append)
+    assert seen == run.rounds
+    assert [r.round for r in seen] == list(range(1, len(run.rounds) + 1))
+
+
+def test_gas_runs_prints_one_progress_line_per_round(capsys):
+    from backend.experiments.gas_runs import progress_printer
+    run = run_gas(load_configuration("unitime-small"), seed=0, on_round=progress_printer(0, 11, 6))
+    lines = [line for line in capsys.readouterr().out.splitlines() if "round" in line]
+    assert len(lines) == len(run.rounds)
+    assert "oracle calls so far" in lines[-1]
+
+
 def test_gas_circuit_registers():
     model = build_cost_model(load_configuration("unitime-small"))
     m = cost_register_size(model)
