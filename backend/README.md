@@ -4,10 +4,10 @@ The FastAPI backend is the shared integration layer for the React dashboard and 
 
 ## Run locally
 
-From the repository root:
+From the repository root. Imports start with `backend.`, so always run from there. `backend/pyproject.toml` only lists dependencies and installs no package.
 
 ```powershell
-python -m pip install -e .\backend
+python -m pip install -r requirements.txt
 uvicorn backend.main:app --reload
 ```
 
@@ -60,5 +60,5 @@ Courses that share students (UniTime SAME_STUDENTS / DIFF_TIME) are exported as 
 ## Test
 
 ```powershell
-python -m pytest backend\tests -q
+python -m pytest backend/tests -q
 ```

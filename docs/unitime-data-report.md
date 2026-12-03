@@ -175,7 +175,7 @@ The conflicts in this problem come from two places: each room must hold four cla
 | `services/configuration.py`, `main.py` | `TIMETABLE_DATASET` = `unitime` (default) or `seed` |
 | `data/unitime_loader.py` | Reads the processed file and loads student groups |
 | Frontend `types`, `lib/scheduling.ts`, `configurationStore.ts` | Mirror the new constraint. Deleting a course also removes it from student groups. |
-| Tests | `test_pipeline.py` (11 tests, including a full reproducibility check). `test_api.py` now covers both datasets. 36/36 pass. |
+| Tests | `test_pipeline.py` (11 tests, including a full reproducibility check). `test_api.py` now covers both datasets. |
 | Removed | `import_unitime.py` and the old `data/unitime_seed.json`, both replaced by the pipeline |
 
 ## 10. Limitations and next steps
@@ -192,7 +192,7 @@ The conflicts in this problem come from two places: each room must hold four cla
 ```powershell
 pip install -r requirements.txt
 python -m backend.app.database.pipeline          # rebuild the data and the report
-python -m pytest backend/tests                   # 36 tests
+python -m pytest backend/tests -q                # all backend tests
 python -m backend.app.database.data.try_unitime  # all solvers vs. Purdue's real timetable
 uvicorn backend.main:app --reload                # API serves the UniTime data
 ```

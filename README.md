@@ -61,6 +61,8 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+The virtual environment does not have to sit in the repository. If it lives elsewhere (for example one folder up, `..\.venv`), skip activation and call its Python directly from the repository root, e.g. `..\.venv\Scripts\python.exe -m pytest backend/tests -q`.
+
 Frontend:
 
 ```powershell
@@ -121,7 +123,7 @@ All three solvers use the same validator (`backend/app/engine/validator.py`), in
 ## 7. Test and reproduce
 
 ```powershell
-python -m pytest backend/tests                               # backend tests
+python -m pytest backend/tests -q                            # backend tests
 python -m backend.app.database.data.try_unitime              # all solvers vs Purdue's real timetable
 python -m backend.experiments.circuit_stats seed unitime     # compiled circuit size
 python -m backend.experiments.draw_circuits                  # circuit figures in docs/figures
