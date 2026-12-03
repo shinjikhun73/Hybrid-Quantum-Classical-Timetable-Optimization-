@@ -18,6 +18,7 @@ Effort = total oracle calls = the sum of k over all rounds.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from math import ceil, sqrt
 from time import perf_counter
@@ -91,10 +92,12 @@ def run_gas(
     seed: int | None = None,
     max_iterations: int | None = None,
     simulator: AerSimulator | None = None,
+    on_round: Callable[[GasRound], None] | None = None,
 ) -> GasRun:
     """Grover Adaptive Search on one problem.
 
     max_iterations caps k (the noise-aware cap; None = no cap). `simulator` may carry a noise model.
+    on_round, if given, is called after every round (used to print progress during long runs).
     """
     model = check_size(configuration)
     rng = random.Random(seed)
@@ -132,6 +135,8 @@ def run_gas(
         run.rounds.append(GasRound(round=len(run.rounds) + 1, threshold=threshold, iterations=k,
                                    bitstring=bitstring, cost=cost, improved=improved,
                                    oracle_calls=run.oracle_calls))
+        if on_round is not None:
+            on_round(run.rounds[-1])
         if best_cost is None or cost < best_cost:
             best_cost, best_bitstring = cost, bitstring
         if improved:   # a cheaper timetable: lower the threshold, restart the k growth

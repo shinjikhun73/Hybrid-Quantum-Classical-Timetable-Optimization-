@@ -6,6 +6,10 @@
 Each oracle call on the main instance is a 24-qubit simulation (about 9 s), and finding the
 first of only 4 valid timetables takes BBHT a few hundred oracle calls.
 
+Progress: one line per round (time so far, threshold y, k, measured cost, oracle calls). Until the
+first valid timetable is found (y = P) the run is limited to 4 * sqrt(N) oracle calls; after that it
+stops once `--patience` rounds in a row find nothing cheaper.
+
 Writes docs/results/gas_<dataset>.md (summary + every round) and docs/results/gas_<dataset>.csv.
 Clock times are simulator times ("simulated"), not quantum hardware times.
 """
@@ -23,6 +27,27 @@ from backend.app.services.configuration import load_configuration
 RESULTS = Path(__file__).resolve().parents[2] / "docs" / "results"
 
 
+def progress_printer(seed: int, penalty: int, patience: int):
+    """Return a function that prints one progress line per GAS round, so long runs are not silent."""
+    start = time.perf_counter()
+    misses = 0
+
+    def show(r) -> None:
+        nonlocal misses
+        minutes = (time.perf_counter() - start) / 60
+        if r.improved:
+            misses, note = 0, "  <- cheaper timetable, threshold lowered"
+        elif r.threshold < penalty:
+            misses += 1
+            note = f"  (no improvement {misses}/{patience})"
+        else:
+            note = "  (still looking for a first valid timetable)"
+        print(f"  seed {seed} | {minutes:6.1f} min | round {r.round:3d} | y = {r.threshold:3d} | k = {r.iterations:3d} "
+              f"| measured cost {r.cost:3d} | oracle calls so far {r.oracle_calls}{note}", flush=True)
+
+    return show
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("dataset")
@@ -33,9 +58,12 @@ def main() -> None:
     configuration = load_configuration(args.dataset)
     optimum = exact_optimum(configuration)  # only to label results as optimal (GAS itself never sees it)
     summary, rounds = [], []
+    print(f"{args.dataset}: {optimum.model.num_qubits} data qubits, penalty P = {optimum.model.penalty}, "
+          f"{args.seeds} seed(s). One line per round follows.", flush=True)
     for seed in range(args.seeds):
         start = time.perf_counter()
-        run = run_gas(configuration, rounds_without_improvement=args.patience, seed=seed)
+        printer = progress_printer(seed, optimum.model.penalty, args.patience)
+        run = run_gas(configuration, rounds_without_improvement=args.patience, seed=seed, on_round=printer)
         seconds = time.perf_counter() - start
         summary.append({"seed": seed, "best_cost": run.best_cost, "optimal": run.best_cost == optimum.best_cost,
                         "valid": run.best_cost < optimum.model.penalty, "oracle_calls": run.oracle_calls,
