@@ -228,11 +228,30 @@ def run(log: StepLog, t: Tables, params: PipelineParams) -> dict:
         1. how many hard constraints bind: each link kind (lecturer, students, room) that is the ONLY
            link of some pair (otherwise another rule already forbids that pair), plus availability
            (some class cannot use some slot);
-        2. the weighted number of real links (the most connected selection wins);
+        2. goal "connected": the weighted number of real links (the most connected selection wins);
+           goal "loose": the number of valid timetables (the loosest selection wins);
         3. how many classes Purdue really placed inside this window (the ground-truth check V5 covers more)."""
         availability = any(len(slots_of[c]) < n_slots for c in picked)
         placed = sum(1 for c in picked if s.real_time.get(c) in patterns[c])
-        return (len(sole_link_kinds(picked)) + availability, sum(LINK_WEIGHT[k] * n for k, n in kinds.items()), placed)
+        if params.goal == "loose":
+            second = count_timetables(picked, slots_of)
+        else:
+            second = sum(LINK_WEIGHT[k] * n for k, n in kinds.items())
+        return (len(sole_link_kinds(picked)) + availability, second, placed)
+
+    def count_timetables(picked: list[str], slots_of: dict) -> int:
+        """Number of clash-free timetables of the selected classes (only used for small selections)."""
+        def count(i: int, slot_of: dict[str, int]) -> int:
+            if i == len(picked):
+                return 1
+            total = 0
+            for k in slots_of[picked[i]]:
+                if all(slot_of[other] != k or not pair_links(picked[i], other) for other in slot_of):
+                    slot_of[picked[i]] = k
+                    total += count(i + 1, slot_of)
+                    del slot_of[picked[i]]
+            return total
+        return count(0, {})
 
     best = None
     for _, _, day, window in scored[:WINDOWS_TO_TRY]:
@@ -286,8 +305,11 @@ def run(log: StepLog, t: Tables, params: PipelineParams) -> dict:
                     # few picks left: only take classes that bring an unused slot into play
                     options = [c for c in options if uncovered & set(slots_of[c])]
                 # prefer a class that makes a new constraint bind, then the most links to the selection
+                # (goal "loose": the fewest links and the most usable slots)
+                direction = 1 if params.goal == "loose" else -1
                 options.sort(key=lambda c: (-len(sole_link_kinds(picked + [c]) - sole_link_kinds(picked)),
-                                            -sum(weight(c, other) for other in picked), -degree[c], int(c)))
+                                            direction * sum(weight(c, other) for other in picked),
+                                            -len(slots_of[c]) if params.goal == "loose" else -degree[c], int(c)))
                 added = next((c for c in options if feasible(picked + [c])), None)
                 if added is None:
                     break

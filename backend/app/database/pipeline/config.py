@@ -57,10 +57,14 @@ class PipelineParams:
     """Size of the subproblem cut out for the solvers (qubits = classes * ceil(log2(slots)))."""
     n_classes: int = 8
     n_slots: int = 4
+    # "connected": the most connected classes (tight, many clashes).
+    # "loose": linked classes that still let many timetables through (noise experiments).
+    goal: str = "connected"
 
     @property
     def name(self) -> str:
-        return f"{self.n_classes}x{self.n_slots}"
+        suffix = "" if self.goal == "connected" else f"-{self.goal}"
+        return f"{self.n_classes}x{self.n_slots}{suffix}"
 
     @property
     def processed_file(self) -> Path:
@@ -71,8 +75,12 @@ class PipelineParams:
         return REPORTS_DIR / f"pipeline_report_{self.name}.md"
 
 
-# The two published instances: the main 16-qubit problem and a small 8-qubit one
-# (oracle correctness proofs and noise studies need a small real instance).
+# The published instances:
+#  MAIN   the tight 16-qubit problem every solver is compared on
+#  SMALL  the most connected 8-qubit problem (oracle correctness proofs)
+#  LOOSE  an 8-qubit problem with many valid timetables, used only for the noise experiments
+#         (Grover helps visibly after 1-2 iterations, so noise effects can be measured)
 MAIN = PipelineParams(8, 4)
 SMALL = PipelineParams(4, 4)
-INSTANCES = (MAIN, SMALL)
+LOOSE = PipelineParams(4, 4, goal="loose")
+INSTANCES = (MAIN, SMALL, LOOSE)
