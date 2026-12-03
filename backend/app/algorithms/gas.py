@@ -28,6 +28,7 @@ from qiskit_aer import AerSimulator
 from backend.app.engine.cost import CostModel, build_cost_model, cost_of_bitstring, slots_from_bitstring, to_timetable
 from backend.app.quantum.circuit import create_diffusion_operator
 from backend.app.quantum.cost_oracle import cost_register_size, threshold_oracle
+from backend.app.quantum.noise import BASIS_GATES
 from backend.app.schemas.scheduling import GasResult, GasRoundResult, GasRunResponse, ProblemConfiguration, Timetable
 
 MAX_DATA_QUBITS = 16
@@ -98,6 +99,7 @@ def run_gas(
     model = check_size(configuration)
     rng = random.Random(seed)
     backend = simulator or AerSimulator(method="statevector")
+    noisy = backend.options.noise_model is not None
     n = model.num_qubits
     m_cost = cost_register_size(model)
     limit = sqrt(1 << n)
@@ -118,7 +120,10 @@ def run_gas(
         if max_iterations is not None:
             k = min(k, max_iterations)
         circuit = gas_circuit(model, threshold, k, m_cost)
-        compiled = transpile(circuit, backend, optimization_level=1)  # keeps Aer's native multi-controlled gates
+        if noisy:  # noise is attached to the basis gates, so compile to them
+            compiled = transpile(circuit, basis_gates=BASIS_GATES, optimization_level=1)
+        else:      # keep Aer's native multi-controlled gates (much faster)
+            compiled = transpile(circuit, backend, optimization_level=1)
         counts = backend.run(compiled, shots=1, seed_simulator=rng.randrange(1 << 30)).result().get_counts()
         bitstring = next(iter(counts))
         cost = cost_of_bitstring(model, bitstring)  # post-selection: re-check classically
