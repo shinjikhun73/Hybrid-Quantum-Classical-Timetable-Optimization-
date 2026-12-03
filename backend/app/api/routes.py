@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request, status
 
+from backend.app.algorithms.branch_and_bound import branch_and_bound
 from backend.app.algorithms.classical import backtracking, brute_force
 from backend.app.algorithms.grover import simulate_grover
+from backend.app.engine.limits import SearchSpaceTooLarge, check_classical_search_space
 from backend.app.engine.validator import validate
 from backend.app.services.configuration import DATASETS, load_configuration
 from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
@@ -57,8 +59,23 @@ def validate_schedule(payload: ValidationRequest) -> Timetable:
     return validate(payload.configuration, payload.assignments)
 
 
+CLASSICAL_SOLVERS = {"brute-force": brute_force, "backtracking": backtracking, "branch-and-bound": branch_and_bound}
+
+
+def _check_classical(payload: AlgorithmRequest) -> None:
+    """Classical solvers enumerate or search the whole space: refuse more than 2^20 timetables."""
+    try:
+        check_classical_search_space(payload.configuration)
+    except SearchSpaceTooLarge as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+
+
 def _run_classical(payload: AlgorithmRequest, algorithm: str) -> AlgorithmRunResponse:
-    result, timetables = brute_force(payload.configuration) if algorithm == "brute-force" else backtracking(payload.configuration)
+    _check_classical(payload)
+    try:
+        result, timetables = CLASSICAL_SOLVERS[algorithm](payload.configuration)
+    except ValueError as error:  # e.g. a course without a fixed room
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
     return AlgorithmRunResponse(result=result, timetables=timetables)
 
 
@@ -72,6 +89,13 @@ def run_brute_force(payload: AlgorithmRequest) -> AlgorithmRunResponse:
 @router.post("/algorithms/backtracking", response_model=AlgorithmRunResponse)
 def run_backtracking(payload: AlgorithmRequest) -> AlgorithmRunResponse:
     return _run_classical(payload, "backtracking")
+
+
+@router.post("/scheduling/branch-and-bound", response_model=AlgorithmRunResponse)
+@router.post("/algorithms/branch-and-bound", response_model=AlgorithmRunResponse)
+def run_branch_and_bound(payload: AlgorithmRequest) -> AlgorithmRunResponse:
+    """Exact minimum-cost timetable (the classical solver of the 4-solver comparison)."""
+    return _run_classical(payload, "branch-and-bound")
 
 
 def _run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
@@ -91,6 +115,7 @@ def run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
 @router.post("/scheduling/compare", response_model=Experiment)
 @router.post("/experiments/compare", response_model=Experiment)
 def compare(payload: AlgorithmRequest, request: Request) -> Experiment:
+    _check_classical(payload)
     brute_result, _ = brute_force(payload.configuration)
     backtracking_result, _ = backtracking(payload.configuration)
     grover_result = _run_grover(payload).result
