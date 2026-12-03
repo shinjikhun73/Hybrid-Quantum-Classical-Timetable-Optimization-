@@ -103,11 +103,11 @@ class ValidationRequest(APIModel):
 
 
 class AlgorithmResult(APIModel):
-    algorithm: Literal["brute-force", "backtracking", "branch-and-bound", "grover", "gas"]
+    algorithm: Literal["brute-force", "backtracking", "branch-and-bound", "grover", "gas", "qaoa"]
     valid_schedules: int = Field(alias="validSchedules")
     execution_ms: float = Field(alias="executionMs")
     effort: int
-    effort_unit: Literal["candidate evaluations", "search nodes", "oracle queries"] = Field(alias="effortUnit")
+    effort_unit: Literal["candidate evaluations", "search nodes", "oracle queries", "circuit runs"] = Field(alias="effortUnit")
     success_probability: float | None = Field(default=None, alias="successProbability")
     iterations: int | None = None
     first_valid_effort: int | None = Field(default=None, alias="firstValidEffort")
@@ -130,6 +130,8 @@ class AlgorithmRequest(APIModel):
     # Used only by Grover Adaptive Search.
     seed: int | None = None
     rounds_without_improvement: int = Field(default=6, ge=1, le=100, alias="roundsWithoutImprovement")
+    # Used only by QAOA: number of layers p.
+    layers: int = Field(default=1, ge=1, le=3)
 
 
 class AlgorithmRunResponse(APIModel):
@@ -209,4 +211,21 @@ class GasResult(AlgorithmResult):
 
 class GasRunResponse(APIModel):
     result: GasResult
+    timetables: list[Timetable]
+
+
+class QaoaResult(AlgorithmResult):
+    algorithm: Literal["qaoa"] = "qaoa"
+    layers: int
+    qubits: int
+    gammas: list[float]
+    betas: list[float]
+    expected_cost: float = Field(alias="expectedCost")
+    valid_rate: float = Field(alias="validRate")
+    shots_per_run: int = Field(alias="shotsPerRun")
+    final_shots: int = Field(alias="finalShots")
+
+
+class QaoaRunResponse(APIModel):
+    result: QaoaResult
     timetables: list[Timetable]
