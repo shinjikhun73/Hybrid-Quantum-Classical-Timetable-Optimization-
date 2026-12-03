@@ -7,6 +7,8 @@ httpx>=0.27
 qiskit>=1.0
 qiskit-aer>=0.14
 numpy>=1.26
+# QAOA's classical optimizer (COBYLA); already installed with qiskit.
+scipy>=1.10
 matplotlib>=3.8
 
 # Only for rendering circuit figures (backend/experiments/draw_circuits.py).
