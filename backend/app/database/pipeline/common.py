@@ -41,6 +41,7 @@ class StepLog:
     lines: list[str] = field(default_factory=list)
     rules: list[tuple[str, str, int]] = field(default_factory=list)  # (rule, table, rows affected)
     warnings: list[str] = field(default_factory=list)
+    tables: list[tuple[str, list[str], list[list]]] = field(default_factory=list)  # (title, header, rows)
 
     def note(self, text: str) -> None:
         self.lines.append(text)
@@ -49,6 +50,12 @@ class StepLog:
     def rule(self, rule: str, table: str, affected: int) -> None:
         self.rules.append((rule, table, affected))
         print(f"  [{affected:>5}] {table}: {rule}")
+
+    def table(self, title: str, header: list[str], rows: list[list]) -> None:
+        self.tables.append((title, header, rows))
+        print(f"  {title}")
+        for row in rows:
+            print("    " + " | ".join(str(cell) for cell in row))
 
     def warn(self, text: str) -> None:
         self.warnings.append(text)
