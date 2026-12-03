@@ -1,0 +1,266 @@
+{
+  "dataset": {
+    "id": "unitime-pu-fal07-cs-4x4",
+    "name": "UniTime pu-fal07-cs (Purdue CS, Fall 2007), most connected real subproblem",
+    "description": "Real classes, rooms, instructors, student links, meeting times and preferences from the UniTime course timetabling benchmark, cleaned and reduced by backend/app/database/pipeline.",
+    "source_term": "2007Fal",
+    "source_classes_total": 630,
+    "source_classes_to_schedule": 175
+  },
+  "provenance": {
+    "sources": [
+      {
+        "url": "https://www.unitime.org/data/pu-fal07-cs.zip",
+        "sha256": "2b88de868e0c41dd69c896934027bdb29faf1f45924c2db03e48bf815e14b1fa"
+      },
+      {
+        "url": "https://www.unitime.org/data/pu-fal07-cs-cs.zip",
+        "sha256": "2e5208dbc5944b11c91cbfa157859eafba2e6b2b3edcbf7b2697e503a50bcd02"
+      }
+    ],
+    "pipeline": "python -m backend.app.database.pipeline",
+    "params": {
+      "classes": 4,
+      "slots": 4
+    },
+    "slot_rule": "slot k = the class's own meeting pattern covering the time point of slot k",
+    "department_id": "34"
+  },
+  "lecturers": [
+    {
+      "id": "NA940",
+      "name": "No instructor listed (class 940)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "source_instructor_id": null
+    },
+    {
+      "id": "I461",
+      "name": "Instructor 461",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "source_instructor_id": "461"
+    },
+    {
+      "id": "NA1038",
+      "name": "No instructor listed (class 1038)",
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "source_instructor_id": null
+    }
+  ],
+  "classrooms": [
+    {
+      "id": "R65",
+      "name": "Purdue room 65",
+      "capacity": 25,
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "source_room_id": "65"
+    },
+    {
+      "id": "R70",
+      "name": "Purdue room 70",
+      "capacity": 36,
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "source_room_id": "70"
+    },
+    {
+      "id": "R74",
+      "name": "Purdue room 74",
+      "capacity": 25,
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "source_room_id": "74"
+    }
+  ],
+  "time_slots": [
+    {
+      "id": 0,
+      "name": "Fri 07:30",
+      "day": "Friday",
+      "start_time": "07:30",
+      "end_time": "08:30"
+    },
+    {
+      "id": 1,
+      "name": "Fri 09:30",
+      "day": "Friday",
+      "start_time": "09:30",
+      "end_time": "11:30"
+    },
+    {
+      "id": 2,
+      "name": "Fri 11:30",
+      "day": "Friday",
+      "start_time": "11:30",
+      "end_time": "13:30"
+    },
+    {
+      "id": 3,
+      "name": "Fri 14:30",
+      "day": "Friday",
+      "start_time": "13:30",
+      "end_time": "15:30"
+    }
+  ],
+  "courses": [
+    {
+      "id": "C1",
+      "name": "Class 940 (subpart 713, 22 seats)",
+      "lecturer_id": "NA940",
+      "classroom_id": "R70",
+      "duration": 1,
+      "available_slots": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "meetings": [
+        "Fri 07:30-08:30",
+        "Fri 09:30-10:30",
+        "Fri 11:30-12:30",
+        "Fri 14:30-15:30"
+      ],
+      "time_prefs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "room_pref": 0.0,
+      "source_class_id": "940",
+      "teaching_days": 89
+    },
+    {
+      "id": "C2",
+      "name": "Class 1037 (subpart 744, 36 seats)",
+      "lecturer_id": "I461",
+      "classroom_id": "R70",
+      "duration": 1,
+      "available_slots": [
+        1,
+        2,
+        3
+      ],
+      "meetings": [
+        null,
+        "Mon+Wed+Fri 09:30-10:30",
+        "Mon+Wed+Fri 11:30-12:30",
+        "Mon+Wed+Fri 14:30-15:30"
+      ],
+      "time_prefs": [
+        null,
+        -4.0,
+        4.0,
+        4.0
+      ],
+      "room_pref": -4.0,
+      "source_class_id": "1037",
+      "teaching_days": 89
+    },
+    {
+      "id": "C3",
+      "name": "Class 1038 (subpart 745, 18 seats)",
+      "lecturer_id": "NA1038",
+      "classroom_id": "R65",
+      "duration": 2,
+      "available_slots": [
+        1,
+        2,
+        3
+      ],
+      "meetings": [
+        null,
+        "Fri 09:30-11:30",
+        "Fri 11:30-13:30",
+        "Fri 13:30-15:30"
+      ],
+      "time_prefs": [
+        null,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "room_pref": 0.0,
+      "source_class_id": "1038",
+      "teaching_days": 89
+    },
+    {
+      "id": "C4",
+      "name": "Class 1053 (subpart 756, 20 seats)",
+      "lecturer_id": "I461",
+      "classroom_id": "R74",
+      "duration": 2,
+      "available_slots": [
+        1,
+        2,
+        3
+      ],
+      "meetings": [
+        null,
+        "Mon+Fri 09:30-11:30",
+        "Wed+Fri 11:30-13:30",
+        "Wed+Fri 13:30-15:30"
+      ],
+      "time_prefs": [
+        null,
+        -16.0,
+        16.0,
+        16.0
+      ],
+      "room_pref": -4.0,
+      "source_class_id": "1053",
+      "teaching_days": 89
+    }
+  ],
+  "constraints": {
+    "lecturer_conflict": true,
+    "classroom_conflict": true,
+    "lecturer_availability": true,
+    "one_slot_per_course": true,
+    "student_conflict": true
+  },
+  "student_groups": [
+    {
+      "id": "G99",
+      "course_ids": [
+        "C3",
+        "C2"
+      ],
+      "label": "UniTime SAME_STUDENTS (constraint #99 in file, source id 89)"
+    }
+  ],
+  "reference_solution": {
+    "C1": 0,
+    "C2": 3,
+    "C3": null,
+    "C4": 1
+  }
+}
