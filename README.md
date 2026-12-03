@@ -135,6 +135,7 @@ python -m backend.experiments.draw_circuits                  # circuit figures i
 python -m backend.experiments.repeated_runs                  # 10 runs each, mean ± std -> docs/results (~2 minutes)
 python -m backend.experiments.noise_study                    # noise study of plain Grover (~25 minutes)
 python -m backend.experiments.qaoa_runs unitime-small unitime  # QAOA p = 1..3 (~3 minutes)
+python -m backend.experiments.compare_all unitime            # 4-solver comparison table -> docs/results/comparison_unitime.md
 python -m backend.experiments.noise_study_gas --quick        # GAS noise study + ZNE, tiny run (~2 minutes)
 python -m backend.experiments.noise_study_gas --shots 1000   # full GAS noise study (a few hours)
 ```
@@ -181,7 +182,7 @@ Open a pull request on GitHub when the change is ready for review.
 - [x] QAOA (p = 1..3, COBYLA) on the same cost function (`backend/app/algorithms/qaoa.py`)
 - [x] Noise-aware cap on Grover iterations and zero-noise extrapolation (`backend/app/quantum/mitigation.py`)
 - [x] FastAPI backend and React dashboard
-- [x] Classical vs quantum comparison
+- [x] Classical vs quantum comparison: brute force, branch-and-bound, GAS and QAOA on one cost function (`docs/results/comparison_*.md`)
 - [x] Grover Adaptive Search (BBHT random k, threshold updates, no M needed; `backend/app/algorithms/gas.py`)
 - [x] Constraint-based (non-truth-table) oracle with a cost register (`backend/app/quantum/cost_oracle.py`), proven equal to the classical cost on every timetable; resources in `docs/results/oracle_resources.md`
 - [x] Courses with several allowed rooms (fixed to the room Purdue used)
