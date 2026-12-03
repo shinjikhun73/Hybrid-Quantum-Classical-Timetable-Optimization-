@@ -8,7 +8,8 @@ It runs on **real course timetabling data from Purdue University** (UniTime benc
 
 | | |
 |---|---|
-| Main problem | 8 real classes × 4 time slots = **16 qubits**, 65,536 possible timetables, 288 valid |
+| Main problem | 8 most connected real classes × 4 time slots = **16 qubits**, 65,536 possible timetables, 4 valid |
+| Small problem | 4 real classes × 4 slots = 8 qubits, 36 valid (oracle proofs, noise studies) |
 | Explanation problem | Synthetic seed, 4 courses × 4 slots = 8 qubits |
 | Solvers | Brute force, backtracking, Grover. All three use one shared validator. |
 | Simulators | Qiskit Aer ideal (statevector) and noisy (density matrix: depolarizing + readout noise, up to 10 qubits) |
@@ -91,7 +92,7 @@ pnpm dev                             # or: npm run dev
 Open http://localhost:8443.
 
 **In the dashboard:**
-- **Configuration → Load dataset** switches between the real data (16 qubits) and the seed (8 qubits).
+- **Configuration → Load dataset** switches between the real data (16 qubits), the small real data (8 qubits) and the seed (8 qubits).
 - **Quantum Solver → Simulator → noisy** runs Grover with gate and readout noise and shows a noise score. The noisy simulator needs 10 qubits or fewer, so use the seed dataset.
 
 ## 5. The real data
@@ -103,7 +104,7 @@ python -m backend.app.database.pipeline     # acquire, extract, clean, transform
 ```
 
 - Raw files are checksum-verified.
-- Every cleaning rule reports how many rows it changed (`backend/app/database/data/unitime/reports/pipeline_report.md`).
+- Every cleaning rule reports how many rows it changed, and a table shows which of the 5 constraints bind (`backend/app/database/data/unitime/reports/pipeline_report_8x4.md`, `..._4x4.md`).
 - The result is checked against Purdue's real timetable before it is published.
 
 The full story is in [docs/unitime-data-report.md](docs/unitime-data-report.md).
@@ -173,7 +174,7 @@ Open a pull request on GitHub when the change is ready for review.
 - [x] FastAPI backend and React dashboard
 - [x] Classical vs quantum comparison
 - [ ] Constraint-based (non-truth-table) Grover oracle
-- [ ] Courses with several allowed rooms
+- [x] Courses with several allowed rooms (fixed to the room Purdue used)
 - [ ] Persistent experiment storage (database)
 
 **Project:** Hybrid Quantum-Classical University Timetable Optimization

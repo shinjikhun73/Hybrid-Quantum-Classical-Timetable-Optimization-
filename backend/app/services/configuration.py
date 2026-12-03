@@ -3,12 +3,14 @@ from __future__ import annotations
 import os
 
 from backend.app.database.data.seed_loader import load_configuration as load_seed_configuration
-from backend.app.database.data.unitime_loader import load_unitime_configuration
+from backend.app.database.data.unitime_loader import load_unitime_configuration, load_unitime_small_configuration
 from backend.app.schemas.scheduling import ProblemConfiguration
 
 DATASETS = {
     # Real Purdue data, cleaned by backend/app/database/pipeline (the default).
-    "unitime": ("UniTime Purdue CS Fall 2007 (real data)", load_unitime_configuration),
+    "unitime": ("UniTime Purdue CS Fall 2007 (real data, 8 classes)", load_unitime_configuration),
+    # The same real data, 4 classes x 4 slots = 8 qubits (oracle proofs, noise studies).
+    "unitime-small": ("UniTime Purdue CS Fall 2007 (real data, 4 classes)", load_unitime_small_configuration),
     # The original synthetic seed-42 benchmark (4 courses, 4 slots).
     "seed": ("Synthetic seed-42 benchmark", load_seed_configuration),
 }

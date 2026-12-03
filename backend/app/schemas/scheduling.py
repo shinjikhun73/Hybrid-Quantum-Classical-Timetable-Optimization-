@@ -16,6 +16,10 @@ class Course(APIModel):
     classroom_id: str | None = Field(default=None, alias="classroomId")
     duration: int = 1
     available_slots: list[str] = Field(default_factory=list, alias="availableSlots")
+    # Real UniTime preferences (soft costs). Negative = preferred, positive = discouraged, 0 = neutral.
+    # time_prefs maps slot id -> preference of the class's meeting in that slot.
+    time_prefs: dict[str, float] = Field(default_factory=dict, alias="timePrefs")
+    room_pref: float = Field(default=0.0, alias="roomPref")
 
 
 class Lecturer(APIModel):

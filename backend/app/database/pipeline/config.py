@@ -10,8 +10,6 @@ EXTRACTED_DIR = DATA_ROOT / "interim" / "01_extracted"  # 2. XML flattened to ta
 CLEANED_DIR = DATA_ROOT / "interim" / "02_cleaned"      # 3. tables after the cleaning rules
 PROCESSED_DIR = DATA_ROOT / "processed"  # 4-6. the problem the solvers read
 REPORTS_DIR = DATA_ROOT / "reports"
-PROCESSED_FILE = PROCESSED_DIR / "unitime_seed.json"
-REPORT_FILE = REPORTS_DIR / "pipeline_report.md"
 
 
 @dataclass(frozen=True)
@@ -59,3 +57,22 @@ class PipelineParams:
     """Size of the subproblem cut out for the solvers (qubits = classes * ceil(log2(slots)))."""
     n_classes: int = 8
     n_slots: int = 4
+
+    @property
+    def name(self) -> str:
+        return f"{self.n_classes}x{self.n_slots}"
+
+    @property
+    def processed_file(self) -> Path:
+        return PROCESSED_DIR / f"unitime_{self.name}.json"
+
+    @property
+    def report_file(self) -> Path:
+        return REPORTS_DIR / f"pipeline_report_{self.name}.md"
+
+
+# The two published instances: the main 16-qubit problem and a small 8-qubit one
+# (oracle correctness proofs and noise studies need a small real instance).
+MAIN = PipelineParams(8, 4)
+SMALL = PipelineParams(4, 4)
+INSTANCES = (MAIN, SMALL)
