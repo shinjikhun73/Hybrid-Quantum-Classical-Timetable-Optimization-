@@ -133,7 +133,9 @@ python -m backend.experiments.oracle_resources               # truth-table vs ru
 python -m backend.experiments.gas_runs unitime-small --seeds 5  # Grover Adaptive Search, round by round (main instance: ~1 h per seed)
 python -m backend.experiments.draw_circuits                  # circuit figures in docs/figures
 python -m backend.experiments.repeated_runs                  # 10 runs each, mean ± std -> docs/results (~2 minutes)
-python -m backend.experiments.noise_study                    # noise study (~25 minutes)
+python -m backend.experiments.noise_study                    # noise study of plain Grover (~25 minutes)
+python -m backend.experiments.noise_study_gas --quick        # GAS noise study + ZNE, tiny run (~2 minutes)
+python -m backend.experiments.noise_study_gas --shots 1000   # full GAS noise study (a few hours)
 ```
 
 ## 8. Git workflow
@@ -175,6 +177,7 @@ Open a pull request on GitHub when the change is ready for review.
 - [x] Brute force and backtracking search
 - [x] Grover's algorithm on Qiskit Aer (ideal)
 - [x] Noisy simulation with readout mitigation and noise scores
+- [x] Noise-aware cap on Grover iterations and zero-noise extrapolation (`backend/app/quantum/mitigation.py`)
 - [x] FastAPI backend and React dashboard
 - [x] Classical vs quantum comparison
 - [x] Grover Adaptive Search (BBHT random k, threshold updates, no M needed; `backend/app/algorithms/gas.py`)
