@@ -103,7 +103,7 @@ class ValidationRequest(APIModel):
 
 
 class AlgorithmResult(APIModel):
-    algorithm: Literal["brute-force", "backtracking", "branch-and-bound", "grover"]
+    algorithm: Literal["brute-force", "backtracking", "branch-and-bound", "grover", "gas"]
     valid_schedules: int = Field(alias="validSchedules")
     execution_ms: float = Field(alias="executionMs")
     effort: int
@@ -127,6 +127,9 @@ class AlgorithmRequest(APIModel):
     # Used only by the noisy simulator ("aer_noisy"); defaults are hardware-like.
     cx_error: float = Field(default=1e-3, ge=0, le=0.5, alias="cxError")
     readout_error: float = Field(default=0.01, ge=0, lt=0.5, alias="readoutError")
+    # Used only by Grover Adaptive Search.
+    seed: int | None = None
+    rounds_without_improvement: int = Field(default=6, ge=1, le=100, alias="roundsWithoutImprovement")
 
 
 class AlgorithmRunResponse(APIModel):
@@ -183,3 +186,27 @@ class Experiment(APIModel):
     slots: int
     search_space: int = Field(alias="searchSpace")
     results: list[AlgorithmResult]
+
+
+class GasRoundResult(APIModel):
+    """One Grover Adaptive Search round: threshold y, iterations k, the measured timetable and its cost."""
+    round: int
+    threshold: int
+    iterations: int
+    bitstring: str
+    cost: int
+    improved: bool
+    oracle_calls: int = Field(alias="oracleCalls")
+
+
+class GasResult(AlgorithmResult):
+    algorithm: Literal["gas"] = "gas"
+    data_qubits: int = Field(alias="dataQubits")
+    cost_qubits: int = Field(alias="costQubits")
+    circuit_runs: int = Field(alias="circuitRuns")
+    rounds: list[GasRoundResult]
+
+
+class GasRunResponse(APIModel):
+    result: GasResult
+    timetables: list[Timetable]
