@@ -130,6 +130,7 @@ python -m pytest backend/tests -q                            # backend tests
 python -m backend.app.database.data.try_unitime              # all solvers vs Purdue's real timetable
 python -m backend.experiments.circuit_stats seed unitime     # compiled circuit size
 python -m backend.experiments.oracle_resources               # truth-table vs rule-based oracle size
+python -m backend.experiments.gas_runs unitime-small --seeds 5  # Grover Adaptive Search, round by round (main instance: ~1 h per seed)
 python -m backend.experiments.draw_circuits                  # circuit figures in docs/figures
 python -m backend.experiments.repeated_runs                  # 10 runs each, mean ± std -> docs/results (~2 minutes)
 python -m backend.experiments.noise_study                    # noise study (~25 minutes)
@@ -176,6 +177,7 @@ Open a pull request on GitHub when the change is ready for review.
 - [x] Noisy simulation with readout mitigation and noise scores
 - [x] FastAPI backend and React dashboard
 - [x] Classical vs quantum comparison
+- [x] Grover Adaptive Search (BBHT random k, threshold updates, no M needed; `backend/app/algorithms/gas.py`)
 - [x] Constraint-based (non-truth-table) oracle with a cost register (`backend/app/quantum/cost_oracle.py`), proven equal to the classical cost on every timetable; resources in `docs/results/oracle_resources.md`
 - [x] Courses with several allowed rooms (fixed to the room Purdue used)
 - [ ] Persistent experiment storage (database)
