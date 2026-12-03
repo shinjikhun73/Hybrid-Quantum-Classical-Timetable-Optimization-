@@ -20,10 +20,11 @@ from backend.app.schemas.scheduling import (
     TimeSlot,
 )
 
-from backend.app.database.pipeline.config import MAIN, SMALL
+from backend.app.database.pipeline.config import LOOSE, MAIN, SMALL
 
-UNITIME_FILE = MAIN.processed_file         # 8 classes x 4 slots = 16 qubits (main instance)
-UNITIME_SMALL_FILE = SMALL.processed_file  # 4 classes x 4 slots = 8 qubits (oracle proofs, noise studies)
+UNITIME_FILE = MAIN.processed_file         # 8 classes x 4 slots = 16 qubits (main instance, tight)
+UNITIME_SMALL_FILE = SMALL.processed_file  # 4 classes x 4 slots = 8 qubits (oracle correctness proofs)
+UNITIME_LOOSE_FILE = LOOSE.processed_file  # 4 classes x 4 slots = 8 qubits, many valid timetables (noise experiments)
 
 CONSTRAINT_LABELS = {
     "lecturer_conflict": "Lecturer conflict",
@@ -102,6 +103,10 @@ def load_unitime_configuration(path: Path = UNITIME_FILE) -> ProblemConfiguratio
 
 def load_unitime_small_configuration() -> ProblemConfiguration:
     return load_unitime_configuration(UNITIME_SMALL_FILE)
+
+
+def load_unitime_loose_configuration() -> ProblemConfiguration:
+    return load_unitime_configuration(UNITIME_LOOSE_FILE)
 
 
 if __name__ == "__main__":

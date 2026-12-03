@@ -103,7 +103,7 @@ class ValidationRequest(APIModel):
 
 
 class AlgorithmResult(APIModel):
-    algorithm: Literal["brute-force", "backtracking", "grover"]
+    algorithm: Literal["brute-force", "backtracking", "branch-and-bound", "grover"]
     valid_schedules: int = Field(alias="validSchedules")
     execution_ms: float = Field(alias="executionMs")
     effort: int
@@ -111,6 +111,12 @@ class AlgorithmResult(APIModel):
     success_probability: float | None = Field(default=None, alias="successProbability")
     iterations: int | None = None
     first_valid_effort: int | None = Field(default=None, alias="firstValidEffort")
+    # Cost-function results (engine/cost.py): lowest cost found, whether it is proven optimal,
+    # one timetable with that cost, and the penalty P (cost < P means valid).
+    best_cost: int | None = Field(default=None, alias="bestCost")
+    optimal: bool | None = None
+    best_bitstring: str | None = Field(default=None, alias="bestBitstring")
+    penalty: int | None = None
 
 
 class AlgorithmRequest(APIModel):
