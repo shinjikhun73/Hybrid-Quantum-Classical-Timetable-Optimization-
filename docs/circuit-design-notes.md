@@ -1,5 +1,7 @@
 # Circuit design notes: why the Grover circuit looks the way it does
 
+> **Note (3 December 2026):** the real dataset was rebuilt as the most connected 8 classes (4 valid timetables instead of 288; see [unitime-data-report.md](unitime-data-report.md)). The Grover numbers below still describe the earlier 288-solution dataset and are updated with the 4-solver comparison.
+
 Branch: `existing-data` · Written: 2 December 2026
 Related: [project-qa-guide.md](project-qa-guide.md) §B4 (circuit figures and sizes) · [presentation-notes.md](presentation-notes.md)
 

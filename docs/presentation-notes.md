@@ -1,5 +1,7 @@
 # Presentation notes: what to tell the lecturer
 
+> **Note (3 December 2026):** the real dataset was rebuilt as the most connected 8 classes (4 valid timetables instead of 288; see [unitime-data-report.md](unitime-data-report.md)). The Grover numbers below still describe the earlier 288-solution dataset and are updated with the 4-solver comparison.
+
 Branch: `existing-data` · Written: 2 December 2026
 Companion to [unitime-data-report.md](unitime-data-report.md), which has the full data-cleaning details.
 
@@ -85,7 +87,7 @@ The pipeline picks the four non-overlapping two-hour slots where Purdue really p
 - [ ] In the app: **Configuration → Reload from backend** (clears any old seed data saved in the browser)
 - [ ] Check the Quantum Solver circuit view is readable at 16 qubits, and decide in advance what to show
 - [ ] Run all three algorithms once before presenting (expect 288 / 288 / 288)
-- [ ] Have `docs/unitime-data-report.md` and `backend/app/database/data/unitime/reports/pipeline_report.md` open as backup
+- [ ] Have `docs/unitime-data-report.md` and `backend/app/database/data/unitime/reports/pipeline_report_8x4.md` open as backup
 - [ ] Optional: `python -m backend.app.database.data.try_unitime` prints the comparison with Purdue's real timetable in one command
 
 ## 5. Suggested running order (about 10 minutes)

@@ -2,8 +2,8 @@
 
 The file is produced by the data pipeline (raw -> extract -> clean -> transform -> validate):
     python -m backend.app.database.pipeline
-Compared with seed_loader.py it also keeps each class's real allowed time options and
-each room's availability from the UniTime data.
+Compared with seed_loader.py it also keeps each class's real allowed time options, each room's
+availability and the real time and room preferences from the UniTime data.
 """
 from __future__ import annotations
 
@@ -20,7 +20,10 @@ from backend.app.schemas.scheduling import (
     TimeSlot,
 )
 
-UNITIME_FILE = Path(__file__).parent / "unitime" / "processed" / "unitime_seed.json"
+from backend.app.database.pipeline.config import MAIN, SMALL
+
+UNITIME_FILE = MAIN.processed_file         # 8 classes x 4 slots = 16 qubits (main instance)
+UNITIME_SMALL_FILE = SMALL.processed_file  # 4 classes x 4 slots = 8 qubits (oracle proofs, noise studies)
 
 CONSTRAINT_LABELS = {
     "lecturer_conflict": "Lecturer conflict",
@@ -58,6 +61,8 @@ def to_configuration(data: dict) -> ProblemConfiguration:
                 classroom_id=c.get("classroom_id"),
                 duration=c.get("duration", 1),
                 available_slots=[str(s) for s in c.get("available_slots", [])] or all_slots,
+                time_prefs={str(k): pref for k, pref in enumerate(c.get("time_prefs", [])) if pref is not None},
+                room_pref=c.get("room_pref", 0.0),
             )
             for c in data["courses"]
         ],
@@ -93,6 +98,10 @@ def to_configuration(data: dict) -> ProblemConfiguration:
 
 def load_unitime_configuration(path: Path = UNITIME_FILE) -> ProblemConfiguration:
     return to_configuration(load_unitime_data(path))
+
+
+def load_unitime_small_configuration() -> ProblemConfiguration:
+    return load_unitime_configuration(UNITIME_SMALL_FILE)
 
 
 if __name__ == "__main__":

@@ -72,6 +72,9 @@ def test_api_serves_real_unitime_dataset_by_default():
     client = TestClient(create_app())
     listed = {d["id"]: d for d in client.get("/api/datasets").json()}
     assert listed["unitime"]["active"] and listed["unitime"]["qubits"] == 16 and listed["seed"]["qubits"] == 8
+    assert listed["unitime-small"]["qubits"] == 8 and not listed["unitime-small"]["active"]
+    small = client.get("/api/datasets/unitime-small").json()
+    assert len(small["courses"]) == 4 and all(course["timePrefs"] for course in small["courses"])
     assert len(client.get("/api/datasets/seed").json()["courses"]) == 4
     assert client.get("/api/datasets/nope").status_code == 404
     configuration = client.get("/api/configuration").json()
