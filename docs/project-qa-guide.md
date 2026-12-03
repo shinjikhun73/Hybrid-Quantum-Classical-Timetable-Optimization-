@@ -76,7 +76,7 @@ Geometrically, each iteration rotates the state by 2θ toward the good states, w
 | Backend | Python 3.10+, FastAPI 0.165, Pydantic 2, Uvicorn |
 | Data pipeline | Python standard library only (`xml.etree`, `csv`, `zipfile`, `hashlib`) |
 | Frontend | React 19, TypeScript 5.7, Vite 8, Tailwind CSS 4, Zustand (state), TanStack Query (API calls), Recharts (charts), React Router 7 |
-| Testing | pytest (36 backend tests), TypeScript type-checking |
+| Testing | pytest (backend test suite), TypeScript type-checking |
 | Data | UniTime XML v2.4 (Purdue, Fall 2007) → cleaned JSON |
 
 Architecture: the React dashboard calls the FastAPI REST API, which runs the solvers. The configuration is edited in the browser and sent with every solver request.
@@ -278,7 +278,7 @@ Advantage retention is the clearest single number for the report. It answers "ho
 ```powershell
 pip install -r requirements.txt pylatexenc
 python -m backend.app.database.pipeline             # rebuild the real dataset
-python -m pytest backend/tests                      # 36 tests
+python -m pytest backend/tests -q                   # all backend tests
 python -m backend.experiments.circuit_stats seed unitime   # B4 resource table (~1 min)
 python -m backend.experiments.draw_circuits         # B4 figures
 python -m backend.experiments.noise_study           # B11/B12 tables (~25 min)

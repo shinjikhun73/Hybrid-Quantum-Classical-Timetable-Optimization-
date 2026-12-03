@@ -49,7 +49,7 @@ Not reliably. 11 iterations of a 288-term oracle on 16 qubits is far too deep fo
 ceil(log₂(number of slots)) per course. With 4 slots that is 2 qubits per course, so 8 courses use 16 qubits. Each course's 2 bits encode its slot index.
 
 **"How do you know the oracle marks the right states?"**
-The oracle is built from the same validator that brute force and backtracking use. All three give the same count (288), and every Grover measurement is decoded and validated again. The test suite checks this (36 tests).
+The oracle is built from the same validator that brute force and backtracking use. All three give the same count (288), and every Grover measurement is decoded and validated again. The test suite checks this.
 
 **"Why didn't you schedule all 175 classes?"**
 Three reasons:
