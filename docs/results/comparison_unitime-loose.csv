@@ -1,5 +1,5 @@
 Method,Best cost,Optimal?,Effort,Qubits,CX / depth,Success ideal,Success at 0.001 noise (raw -> mitigated),Time
 Brute force,4,yes (exact),256 cost evaluations,N/A,N/A,N/A,N/A,2 ms
-Branch-and-bound,4,yes (proven),109 search nodes,N/A,N/A,N/A,N/A,0 ms
-GAS (rule-based oracle),4,4/5 runs,"6.0 oracle calls, 10.0 circuit runs (mean)",15,"7,970 / 15,063 per iteration",0.9807,not run yet (python -m backend.experiments.noise_study_gas),see gas_unitime-loose.md (simulated)
+Branch-and-bound,4,yes (proven),109 search nodes,N/A,N/A,N/A,N/A,2 ms
+GAS (rule-based oracle),4,4/5 runs,"6.0 oracle calls, 10.0 circuit runs (mean)",15,"7,970 / 15,063 per iteration",0.9807,0.2030 -> 0.2093,see gas_unitime-loose.md (simulated)
 QAOA (p = 3),4,5/5 runs,60.0 circuit runs x 512 shots (mean),8,"756 / 1,068",0.4795,0.4265 -> 0.4774,6.7 s (simulated)

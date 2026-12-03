@@ -1,6 +1,6 @@
 # Project guide: gaps and answers to the report topics
 
-> **Note (3 December 2026):** the real dataset was rebuilt as the most connected 8 classes (4 valid timetables instead of 288; see [unitime-data-report.md](unitime-data-report.md)). The Grover numbers below still describe the earlier 288-solution dataset and are updated with the 4-solver comparison.
+> **Note (3 December 2026):** the real dataset was rebuilt as the most connected 8 classes (4 valid timetables instead of 288; see [unitime-data-report.md](unitime-data-report.md)). The Grover numbers below describe the earlier 288-solution dataset (phase 1 history). Current results: [comparison_unitime.md](results/comparison_unitime.md), [gas_unitime.md](results/gas_unitime.md), [noise_study_gas.md](results/noise_study_gas.md).
 
 Branch: `existing-data` · Written: 2 December 2026
 Related: [unitime-data-report.md](unitime-data-report.md) (data cleaning) · [presentation-notes.md](presentation-notes.md) (talking points)
