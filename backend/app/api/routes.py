@@ -4,11 +4,12 @@ from fastapi import APIRouter, HTTPException, Request, status
 
 from backend.app.algorithms.branch_and_bound import branch_and_bound
 from backend.app.algorithms.classical import backtracking, brute_force
+from backend.app.algorithms.gas import simulate_gas
 from backend.app.algorithms.grover import simulate_grover
 from backend.app.engine.limits import SearchSpaceTooLarge, check_classical_search_space
 from backend.app.engine.validator import validate
 from backend.app.services.configuration import DATASETS, load_configuration
-from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
+from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, GasRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
 
 router = APIRouter(prefix="/api")
 
@@ -110,6 +111,17 @@ def _run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
 @router.post("/algorithms/grover", response_model=QuantumRunResponse)
 def run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
     return _run_grover(payload)
+
+
+@router.post("/scheduling/gas", response_model=GasRunResponse)
+@router.post("/algorithms/gas", response_model=GasRunResponse)
+def run_gas_route(payload: AlgorithmRequest) -> GasRunResponse:
+    """Grover Adaptive Search with the rule-based oracle (ideal simulator). Max 16 data qubits.
+    The 16-qubit instance needs a 24-qubit simulation and can take many minutes."""
+    try:
+        return simulate_gas(payload.configuration, payload.rounds_without_improvement, payload.seed)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
 
 
 @router.post("/scheduling/compare", response_model=Experiment)
