@@ -2,6 +2,8 @@
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
+# The code is imported as `backend.app...` and runs from the repository root,
+# so this file only lists dependencies; it does not install a package.
 [project]
 name = "timetabling"
 version = "0.1.0"
@@ -12,10 +14,11 @@ dependencies = [
     "pydantic>=2.7,<3.0",
     "qiskit>=1.0",
     "qiskit-aer>=0.14",
+    "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
 
-[tool.setuptools.packages.find]
-include = ["timetabling*"]
+[tool.setuptools]
+packages = []
