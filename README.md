@@ -9,9 +9,9 @@ It runs on **real course timetabling data from Purdue University** (UniTime benc
 | | |
 |---|---|
 | Main problem | 8 most connected real classes × 4 time slots = **16 qubits**, 65,536 possible timetables, 4 valid |
-| Small problem | 4 real classes × 4 slots = 8 qubits, 36 valid (oracle proofs, noise studies) |
+| Small problems | 4 real classes × 4 slots = 8 qubits: `unitime-small`, 36 valid (oracle proofs); `unitime-loose`, 54 valid (noise experiments) |
 | Explanation problem | Synthetic seed, 4 courses × 4 slots = 8 qubits |
-| Solvers | Brute force, backtracking, Grover. All three use one shared validator. |
+| Solvers | Brute force (exact minimum), branch-and-bound, backtracking, Grover. All use one shared cost function and validator. |
 | Simulators | Qiskit Aer ideal (statevector) and noisy (density matrix: depolarizing + readout noise, up to 10 qubits) |
 | Interface | React dashboard + FastAPI backend |
 
@@ -119,7 +119,9 @@ The full story is in [docs/unitime-data-report.md](docs/unitime-data-report.md).
 | Availability | A course only runs in slots allowed for the course, its lecturer and its room. |
 | Student conflict | Courses that share students cannot share a slot. |
 
-All three solvers use the same validator (`backend/app/engine/validator.py`), including the Grover oracle.
+All solvers use the same validator (`backend/app/engine/validator.py`) and the same cost function (`backend/app/engine/cost.py`). The cost function writes every hard rule as cost terms with penalty P and adds the real UniTime time preferences as small soft weights. P is larger than all soft weights together, so a timetable is valid exactly when its cost is below P (the tests check this on every timetable).
+
+The classical endpoints refuse problems with more than 2^20 timetables (HTTP 422).
 
 ## 7. Test and reproduce
 

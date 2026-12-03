@@ -10,7 +10,8 @@ This note records how the project moved from synthetic seed data to real univers
 - The raw data goes through a **six-step pipeline**: acquire, extract, clean, transform, validate, export. Each step saves its output so it can be inspected.
 - The pipeline publishes two real instances, both chosen as the **most connected** classes (shared real instructors, SAME_STUDENTS links, shared rooms):
   - **main:** 8 classes × 4 slots = **16 qubits**, 4 valid timetables out of 65,536
-  - **small:** 4 classes × 4 slots = **8 qubits**, 36 valid out of 256 (for oracle proofs and noise studies)
+  - **small:** 4 classes × 4 slots = **8 qubits**, 36 valid out of 256 (for oracle proofs)
+  - **loose:** 4 classes × 4 slots = **8 qubits**, 54 valid out of 256, only for the noise experiments. Selected the same way, but the selection prefers the fewest links and the most valid timetables once every constraint binds, so Grover already helps after one iteration.
 - 4 of the 5 hard constraints really bind on both instances. **Room availability cannot bind on this real data** (see §10).
 - Real time preferences (per slot) and room preferences are kept for the soft cost.
 
@@ -176,6 +177,8 @@ Main instance, `backend/app/database/data/unitime/processed/unitime_8x4.json`. S
 Student groups: {C7, C8}, {C2, C3}, {C2, C4}, {C5, C6}. Instructor 461 teaches C2, C5 and C6. UniTime preferences: negative = preferred, positive = discouraged.
 
 Small instance, `processed/unitime_4x4.json`: classes 940, 1037, 1038, 1053. Slots: Fri 07:30, 09:30, 11:30, 14:30. Instructor 461 teaches 1037 and 1053, and 1037 and 1038 share students.
+
+Loose instance, `processed/unitime_4x4-loose.json`: classes 940, 948, 1037, 1053, same slots. Lecturer, room, student and availability constraints all bind, and 54 of the 256 timetables are valid.
 
 ## 9. Code changes
 

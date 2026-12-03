@@ -17,10 +17,11 @@ Open `http://127.0.0.1:8000/docs` for the generated API documentation.
 
 - `GET /api/configuration` and `POST /api/configuration` manage the active benchmark configuration.
 - `POST /api/scheduling/validate` is the single source of truth for hard-constraint checking.
-- `POST /api/scheduling/brute-force` and `/backtracking` return `{ result, timetables }`.
+- `POST /api/scheduling/brute-force`, `/backtracking` and `/branch-and-bound` (also under `/api/algorithms/`) return `{ result, timetables }`. Brute force and branch-and-bound also return the exact minimum cost (`bestCost`, `optimal`, `bestBitstring`, `penalty`) of the shared cost function in `app/engine/cost.py`.
+- The classical endpoints and compare reject problems with more than 2^20 timetables with HTTP 422, e.g. `Search space 4^20 = 1.1e12 exceeds the classical limit 2^20 (1,048,576). Reduce courses or slots.`
 - `POST /api/scheduling/grover` enumerates and validates the small search space through the shared engine to prepare a truth-table phase oracle, then runs the Grover circuit on Qiskit Aer and returns measured, decoded schedules. The legacy `simulator: "ideal"` request value is accepted and still runs the Aer circuit.
 - `simulator: "aer_noisy"` on `POST /api/scheduling/grover` runs an exact density-matrix simulation with depolarizing gate noise (`cxError`, default 1e-3; single-qubit gates get a tenth) and readout noise (`readoutError`, default 0.01). The response adds `noise` (ideal, noisy and readout-mitigated success, advantage retention, Hellinger fidelity). It is limited to 10 qubits. Every Grover result also reports `randomGuessProbability`, `cxCount` and `circuitDepth`.
-- `GET /api/datasets` lists the available datasets; `GET /api/datasets/{id}` returns one (`unitime`, `unitime-small`, `seed`).
+- `GET /api/datasets` lists the available datasets; `GET /api/datasets/{id}` returns one (`unitime`, `unitime-small`, `unitime-loose`, `seed`).
 - `POST /api/scheduling/compare` stores an in-memory experiment record; `GET /api/experiments` returns those records for the current process.
 
 The active configuration is the cleaned UniTime dataset described below (set `TIMETABLE_DATASET=seed` for the synthetic seed-42 benchmark in `app/database/data/timetable_seed.json`), served in the same camel-case JSON schema as the frontend. The repository boundaries in `app/services/` are intentionally small so an upcoming PostgreSQL implementation can replace the in-memory stores without changing routes or solvers.
