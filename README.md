@@ -130,14 +130,14 @@ python -m pytest backend/tests -q                            # backend tests
 python -m backend.app.database.data.try_unitime              # all solvers vs Purdue's real timetable
 python -m backend.experiments.circuit_stats seed unitime     # compiled circuit size
 python -m backend.experiments.oracle_resources               # truth-table vs rule-based oracle size
-python -m backend.experiments.gas_runs unitime-small --seeds 5  # Grover Adaptive Search, round by round (main instance: ~1 h per seed)
+python -m backend.experiments.gas_runs unitime-small --seeds 5  # Grover Adaptive Search, one progress line per round (main instance: 12-72 min per seed)
 python -m backend.experiments.draw_circuits                  # circuit figures in docs/figures
 python -m backend.experiments.repeated_runs                  # 10 runs each, mean ± std -> docs/results (~2 minutes)
 python -m backend.experiments.noise_study                    # noise study of plain Grover (~25 minutes)
 python -m backend.experiments.qaoa_runs unitime-small unitime  # QAOA p = 1..3 (~3 minutes)
 python -m backend.experiments.compare_all unitime            # 4-solver comparison table -> docs/results/comparison_unitime.md
 python -m backend.experiments.noise_study_gas --quick        # GAS noise study + ZNE, tiny run (~2 minutes)
-python -m backend.experiments.noise_study_gas --shots 1000   # full GAS noise study (a few hours)
+python -m backend.experiments.noise_study_gas --shots 1000   # full GAS noise study (about 4 hours)
 ```
 
 ## 8. Git workflow
@@ -187,6 +187,23 @@ Open a pull request on GitHub when the change is ready for review.
 - [x] Constraint-based (non-truth-table) oracle with a cost register (`backend/app/quantum/cost_oracle.py`), proven equal to the classical cost on every timetable; resources in `docs/results/oracle_resources.md`
 - [x] Courses with several allowed rooms (fixed to the room Purdue used)
 - [ ] Persistent experiment storage (database)
+
+### Results at a glance
+
+Main instance: 8 real classes x 4 slots, 16 qubits, 65,536 timetables, 4 valid, optimum cost 3
+([comparison_unitime.md](docs/results/comparison_unitime.md)). Quantum results are from the Qiskit Aer simulator.
+
+| Method | Optimum reached | Effort |
+|---|---|---|
+| Brute force | yes (exact) | 65,536 cost evaluations |
+| Branch-and-bound | yes (proven) | 345 search nodes |
+| GAS, rule-based oracle (24 qubits) | 3 of 3 runs | 91.7 oracle calls (mean) |
+| QAOA, p = 3 (16 qubits) | 3 of 5 runs | 60.8 circuit runs x 512 shots |
+
+Noise, 8-qubit instance ([noise_study_gas.md](docs/results/noise_study_gas.md)): at a CX error of 1e-4 one
+Grover iteration keeps about half its gain (0.52 vs 0.98 ideal; ZNE 0.58 to 0.75). At 1e-3 the GAS circuit is at
+random-guess level (0.20 vs 0.21) and mitigation cannot recover it, while QAOA keeps 0.43 of 0.48 and readout
+mitigation + ZNE bring it back to 0.48 ([comparison_unitime-loose.md](docs/results/comparison_unitime-loose.md)).
 
 **Project:** Hybrid Quantum-Classical University Timetable Optimization
 **Purpose:** University Software Engineering Project
