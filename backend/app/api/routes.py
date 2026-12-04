@@ -11,7 +11,8 @@ from backend.app.engine.limits import SearchSpaceTooLarge, check_classical_searc
 from backend.app.engine.validator import validate
 from backend.app.services.configuration import DATASETS, load_configuration
 from backend.app.services.csv_dataset import CsvDatasetError, build_configuration
-from backend.app.schemas.scheduling import AlgorithmRequest, CsvUploadRequest, AlgorithmRunResponse, Experiment, GasRunResponse, QaoaRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
+from backend.app.services.jobs import JobAlreadyRunning
+from backend.app.schemas.scheduling import AlgorithmRequest, CsvUploadRequest, AlgorithmRunResponse, Experiment, GasRunResponse, Job, JobStarted, QaoaRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
 
 router = APIRouter(prefix="/api")
 
@@ -143,6 +144,44 @@ def run_qaoa_route(payload: AlgorithmRequest) -> QaoaRunResponse:
         return simulate_qaoa(payload.configuration, payload.layers, payload.seed)
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+
+
+# Heavy simulations as background jobs: the start request returns at once and the client polls the job.
+# This keeps the small server answering other requests (and /api/health) while a simulation runs.
+QUANTUM_JOBS = {
+    "gas": lambda payload: simulate_gas(payload.configuration, payload.rounds_without_improvement, payload.seed),
+    "qaoa": lambda payload: simulate_qaoa(payload.configuration, payload.layers, payload.seed),
+}
+
+
+def _start_job(algorithm: str, payload: AlgorithmRequest, request: Request) -> JobStarted:
+    """Start one GAS or QAOA job; answer 409 if another heavy job is still running."""
+    try:
+        job = request.app.state.jobs.start(algorithm, lambda: QUANTUM_JOBS[algorithm](payload))
+    except JobAlreadyRunning as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+    return JobStarted(jobId=job.id)
+
+
+@router.post("/jobs/gas", response_model=JobStarted, status_code=status.HTTP_202_ACCEPTED)
+def start_gas_job(payload: AlgorithmRequest, request: Request) -> JobStarted:
+    """Start Grover Adaptive Search in the background; poll GET /api/jobs/{jobId} for the result."""
+    return _start_job("gas", payload, request)
+
+
+@router.post("/jobs/qaoa", response_model=JobStarted, status_code=status.HTTP_202_ACCEPTED)
+def start_qaoa_job(payload: AlgorithmRequest, request: Request) -> JobStarted:
+    """Start QAOA in the background; poll GET /api/jobs/{jobId} for the result."""
+    return _start_job("qaoa", payload, request)
+
+
+@router.get("/jobs/{job_id}", response_model=Job, response_model_exclude_none=True)
+def get_job(job_id: str, request: Request) -> Job:
+    """Status of one job, with `result` when done or `error` when failed."""
+    job = request.app.state.jobs.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job
 
 
 @router.post("/scheduling/compare", response_model=Experiment)

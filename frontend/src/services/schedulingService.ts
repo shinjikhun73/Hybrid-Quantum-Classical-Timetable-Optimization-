@@ -2,6 +2,7 @@ import axios from 'axios'
 import { api } from './api'
 import { isSimulatedAlgorithm } from '@/lib/algorithms'
 import { MAX_DATA_QUBITS, qubitsNeeded } from '@/lib/problemSize'
+import { useUiStore } from '@/stores/uiStore'
 import type {
   AlgorithmKey,
   AlgorithmRunResponse,
@@ -22,8 +23,50 @@ const ENDPOINT: Record<AlgorithmKey, string> = {
   gas: '/api/scheduling/gas',
   qaoa: '/api/scheduling/qaoa',
 }
-/** GAS and QAOA simulate real circuits, so they need far more than the client's default 15 s. */
-const LONG_RUNNING_SOLVER_TIMEOUT_MS = 5 * 60 * 1000
+/** GAS and QAOA take minutes, so they run as background jobs on the server and we poll for the result. */
+const JOB_POLL_INTERVAL_MS = 3000
+/** A busy server may miss a few polls; give up only after this many failures in a row. */
+const MAX_FAILED_POLLS = 5
+
+interface JobStatus {
+  id: string
+  algorithm: 'gas' | 'qaoa'
+  status: 'queued' | 'running' | 'done' | 'failed'
+  result?: GasRunResponse | QaoaRunResponse
+  error?: string
+}
+
+/** A background job the server reported as failed; its message comes from the backend. */
+class JobFailedError extends Error {}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Start a GAS or QAOA job, then poll it every few seconds until it is done or failed. */
+async function runAsJob(algorithm: 'gas' | 'qaoa', body: object): Promise<GasRunResponse | QaoaRunResponse> {
+  const { data: started } = await api.post<{ jobId: string }>(`/api/jobs/${algorithm}`, body)
+  useUiStore.getState().quantumJobStarted()
+  try {
+    let failedPolls = 0
+    for (;;) {
+      await sleep(JOB_POLL_INTERVAL_MS)
+      let job: JobStatus
+      try {
+        job = (await api.get<JobStatus>(`/api/jobs/${started.jobId}`)).data
+        failedPolls = 0
+      } catch (e) {
+        // A 404 means the server restarted and lost the job; anything else may just be a slow reply.
+        if (axios.isAxiosError(e) && e.response?.status === 404) throw new JobFailedError('The server restarted and lost the simulation. Please run it again.')
+        failedPolls += 1
+        if (failedPolls >= MAX_FAILED_POLLS) throw e
+        continue
+      }
+      if (job.status === 'done' && job.result) return job.result
+      if (job.status === 'failed') throw new JobFailedError(job.error ?? `${algorithm.toUpperCase()} run failed.`)
+    }
+  } finally {
+    useUiStore.getState().quantumJobFinished()
+  }
+}
 
 export interface GenerateOptions {
   iterations?: number | null
@@ -77,13 +120,11 @@ export function runBlocker(algorithm: AlgorithmKey, cfg: ProblemConfiguration): 
 /** Run one algorithm through the FastAPI backend. */
 export async function generate(algorithm: AlgorithmKey, cfg: ProblemConfiguration, opts: GenerateOptions): Promise<GeneratorRun> {
   const body = { configuration: cfg, ...optionsFor(algorithm, opts) }
-  const slow = algorithm === 'gas' || algorithm === 'qaoa'
-  // GasRunResponse and QaoaRunResponse only widen `result`, so one request type covers all solvers.
-  const { data } = await api.post<AlgorithmRunResponse | GasRunResponse | QaoaRunResponse>(
-    ENDPOINT[algorithm],
-    body,
-    slow ? { timeout: LONG_RUNNING_SOLVER_TIMEOUT_MS } : undefined,
-  )
+  // GasRunResponse and QaoaRunResponse only widen `result`, so one response type covers all solvers.
+  const data: AlgorithmRunResponse | GasRunResponse | QaoaRunResponse =
+    algorithm === 'gas' || algorithm === 'qaoa'
+      ? await runAsJob(algorithm, body)
+      : (await api.post<AlgorithmRunResponse>(ENDPOINT[algorithm], body)).data
   return {
     algorithm,
     result: data.result,
@@ -101,6 +142,7 @@ const isNotImplemented = (e: unknown) => axios.isAxiosError(e) && e.response?.st
 
 /** A user-facing message from a failed API call, preferring the backend's own `detail`. */
 export function apiErrorMessage(e: unknown, fallback: string) {
+  if (e instanceof JobFailedError) return e.message
   if (!axios.isAxiosError(e)) return fallback
   if (!e.response) {
     if (e.code === 'ECONNABORTED' || e.code === 'ETIMEDOUT') {
