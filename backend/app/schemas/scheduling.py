@@ -80,6 +80,11 @@ class ProblemConfiguration(APIModel):
         return self
 
 
+class CsvUploadRequest(APIModel):
+    """The text of an uploaded dataset CSV file (format: backend/app/services/csv_dataset.py)."""
+    csv: str
+
+
 class ScheduleAssignment(APIModel):
     course_id: str = Field(alias="courseId")
     lecturer_id: str | None = Field(default=None, alias="lecturerId")

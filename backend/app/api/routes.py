@@ -10,7 +10,8 @@ from backend.app.algorithms.qaoa import simulate_qaoa
 from backend.app.engine.limits import SearchSpaceTooLarge, check_classical_search_space
 from backend.app.engine.validator import validate
 from backend.app.services.configuration import DATASETS, load_configuration
-from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, GasRunResponse, QaoaRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
+from backend.app.services.csv_dataset import CsvDatasetError, build_configuration
+from backend.app.schemas.scheduling import AlgorithmRequest, CsvUploadRequest, AlgorithmRunResponse, Experiment, GasRunResponse, QaoaRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
 
 router = APIRouter(prefix="/api")
 
@@ -46,6 +47,15 @@ def datasets(request: Request) -> list[dict[str, object]]:
 @router.get("/datasets/active", response_model=ProblemConfiguration)
 def active_dataset(request: Request) -> ProblemConfiguration:
     return request.app.state.configuration.get()
+
+
+@router.post("/datasets/csv", response_model=ProblemConfiguration)
+def dataset_from_csv(payload: CsvUploadRequest) -> ProblemConfiguration:
+    """Build a dataset from an uploaded CSV file (sent as text); the dashboard loads it like any dataset."""
+    try:
+        return build_configuration(payload.csv)
+    except CsvDatasetError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
 
 
 @router.get("/datasets/{dataset_id}", response_model=ProblemConfiguration)
