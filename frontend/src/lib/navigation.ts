@@ -5,7 +5,7 @@ export const navItems: NavItem[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, description: 'Project overview and latest experiments' },
   { path: '/configuration', label: 'Problem Configuration', icon: SlidersHorizontal, description: 'Courses, lecturers, rooms, slots and constraints' },
   { path: '/generator', label: 'Timetable Generator', icon: CalendarDays, description: 'Generate and validate timetables' },
-  { path: '/quantum', label: 'Quantum Solver', icon: Atom, description: "Grover's algorithm simulation" },
+  { path: '/quantum', label: 'GAS Solver', icon: Atom, description: 'Grover Adaptive Search with adaptive threshold circuits' },
   { path: '/comparison', label: 'Algorithm Comparison', icon: GitCompare, description: 'Classical versus quantum search' },
   { path: '/analytics', label: 'Analytics & Results', icon: BarChart3, description: 'Experiment records and trends' },
   { path: '/settings', label: 'Settings', icon: Settings, description: 'Preferences and project information' },

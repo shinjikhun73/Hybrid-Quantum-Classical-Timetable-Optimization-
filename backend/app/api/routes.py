@@ -2,10 +2,15 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request, status
 
+from backend.app.algorithms.branch_and_bound import branch_and_bound
 from backend.app.algorithms.classical import backtracking, brute_force
+from backend.app.algorithms.gas import simulate_gas
 from backend.app.algorithms.grover import simulate_grover
+from backend.app.algorithms.qaoa import simulate_qaoa
+from backend.app.engine.limits import SearchSpaceTooLarge, check_classical_search_space
 from backend.app.engine.validator import validate
-from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
+from backend.app.services.configuration import DATASETS, load_configuration
+from backend.app.schemas.scheduling import AlgorithmRequest, AlgorithmRunResponse, Experiment, GasRunResponse, QaoaRunResponse, ProblemConfiguration, QuantumRunResponse, Timetable, ValidationRequest
 
 router = APIRouter(prefix="/api")
 
@@ -27,8 +32,15 @@ def save_configuration(configuration: ProblemConfiguration, request: Request) ->
 
 @router.get("/datasets")
 def datasets(request: Request) -> list[dict[str, object]]:
-    configuration = request.app.state.configuration.get()
-    return [{"id": "active", "name": "Active timetable configuration", "courses": len(configuration.courses), "timeSlots": len(configuration.time_slots)}]
+    """Every dataset the backend can serve; `active` marks the one loaded at startup."""
+    items = []
+    for dataset_id, (name, _) in DATASETS.items():
+        configuration = load_configuration(dataset_id)
+        slots = len(configuration.time_slots)
+        items.append({"id": dataset_id, "name": name, "courses": len(configuration.courses), "timeSlots": slots,
+                      "qubits": len(configuration.courses) * max(1, (slots - 1).bit_length()),
+                      "active": dataset_id == request.app.state.configuration.dataset})
+    return items
 
 
 @router.get("/datasets/active", response_model=ProblemConfiguration)
@@ -36,13 +48,36 @@ def active_dataset(request: Request) -> ProblemConfiguration:
     return request.app.state.configuration.get()
 
 
+@router.get("/datasets/{dataset_id}", response_model=ProblemConfiguration)
+def dataset(dataset_id: str) -> ProblemConfiguration:
+    """A fresh copy of one dataset; the dashboard loads it into its working configuration."""
+    if dataset_id not in DATASETS:
+        raise HTTPException(status_code=404, detail=f"Unknown dataset {dataset_id!r}")
+    return load_configuration(dataset_id)
+
+
 @router.post("/scheduling/validate", response_model=Timetable)
 def validate_schedule(payload: ValidationRequest) -> Timetable:
     return validate(payload.configuration, payload.assignments)
 
 
+CLASSICAL_SOLVERS = {"brute-force": brute_force, "backtracking": backtracking, "branch-and-bound": branch_and_bound}
+
+
+def _check_classical(payload: AlgorithmRequest) -> None:
+    """Classical solvers enumerate or search the whole space: refuse more than 2^20 timetables."""
+    try:
+        check_classical_search_space(payload.configuration)
+    except SearchSpaceTooLarge as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+
+
 def _run_classical(payload: AlgorithmRequest, algorithm: str) -> AlgorithmRunResponse:
-    result, timetables = brute_force(payload.configuration) if algorithm == "brute-force" else backtracking(payload.configuration)
+    _check_classical(payload)
+    try:
+        result, timetables = CLASSICAL_SOLVERS[algorithm](payload.configuration)
+    except ValueError as error:  # e.g. a course without a fixed room
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
     return AlgorithmRunResponse(result=result, timetables=timetables)
 
 
@@ -58,11 +93,19 @@ def run_backtracking(payload: AlgorithmRequest) -> AlgorithmRunResponse:
     return _run_classical(payload, "backtracking")
 
 
+@router.post("/scheduling/branch-and-bound", response_model=AlgorithmRunResponse)
+@router.post("/algorithms/branch-and-bound", response_model=AlgorithmRunResponse)
+def run_branch_and_bound(payload: AlgorithmRequest) -> AlgorithmRunResponse:
+    """Exact minimum-cost timetable (the classical solver of the 4-solver comparison)."""
+    return _run_classical(payload, "branch-and-bound")
+
+
 def _run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
     try:
-        return simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator)
+        return simulate_grover(payload.configuration, payload.shots, payload.iterations, payload.simulator,
+                               cx_error=payload.cx_error, readout_error=payload.readout_error)
     except ValueError as error:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
 
 
 @router.post("/scheduling/grover", response_model=QuantumRunResponse)
@@ -71,9 +114,31 @@ def run_grover(payload: AlgorithmRequest) -> QuantumRunResponse:
     return _run_grover(payload)
 
 
+@router.post("/scheduling/gas", response_model=GasRunResponse)
+@router.post("/algorithms/gas", response_model=GasRunResponse)
+def run_gas_route(payload: AlgorithmRequest) -> GasRunResponse:
+    """Grover Adaptive Search with the rule-based oracle (ideal simulator). Max 16 data qubits.
+    The 16-qubit instance needs a 24-qubit simulation and can take many minutes."""
+    try:
+        return simulate_gas(payload.configuration, payload.rounds_without_improvement, payload.seed)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+
+
+@router.post("/scheduling/qaoa", response_model=QaoaRunResponse)
+@router.post("/algorithms/qaoa", response_model=QaoaRunResponse)
+def run_qaoa_route(payload: AlgorithmRequest) -> QaoaRunResponse:
+    """QAOA with `layers` (p = 1..3) on the same cost function (ideal simulator). Max 16 data qubits."""
+    try:
+        return simulate_qaoa(payload.configuration, payload.layers, payload.seed)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
+
+
 @router.post("/scheduling/compare", response_model=Experiment)
 @router.post("/experiments/compare", response_model=Experiment)
 def compare(payload: AlgorithmRequest, request: Request) -> Experiment:
+    _check_classical(payload)
     brute_result, _ = brute_force(payload.configuration)
     backtracking_result, _ = backtracking(payload.configuration)
     grover_result = _run_grover(payload).result

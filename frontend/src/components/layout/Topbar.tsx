@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Bell, ChevronRight, Menu } from 'lucide-react'
+import { ChevronRight, Menu } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { navItems } from '@/lib/navigation'
 import { getHealth } from '@/services/configurationService'
@@ -36,10 +36,6 @@ export default function Topbar() {
         <span className={cn('size-2 rounded-full', status.color)} />
         <span className="hidden sm:inline">{status.label}</span>
       </div>
-      <div className="relative rounded-lg p-2 text-muted" title="No new notifications">
-        <Bell className="size-5" />
-      </div>
-      <div className="grid size-9 place-items-center rounded-full bg-primary-soft text-xs font-semibold text-primary" title="Profile placeholder">GT</div>
     </header>
   )
 }

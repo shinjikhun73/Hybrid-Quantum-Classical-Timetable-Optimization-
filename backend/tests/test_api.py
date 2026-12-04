@@ -27,7 +27,7 @@ def test_validator_reports_missing_course_assignments():
 
 
 def test_grover_and_comparison_are_live_backend_routes():
-    client = TestClient(create_app())
+    client = TestClient(create_app("seed"))
     configuration = client.get("/api/configuration").json()
 
     grover = client.post("/api/scheduling/grover", json={"configuration": configuration, "shots": 256, "simulator": "aer_simulator"})
@@ -54,7 +54,7 @@ def test_grover_accepts_dashboard_simulator_ids_and_rejects_bad_input():
 
 
 def test_api_serves_seed_dataset_with_classical_metrics():
-    client = TestClient(create_app())
+    client = TestClient(create_app("seed"))
     configuration = client.get("/api/configuration").json()
     assert [slot["id"] for slot in configuration["timeSlots"]] == ["0", "1", "2", "3"]
     assert all(course["availableSlots"] for course in configuration["courses"])
@@ -66,3 +66,26 @@ def test_api_serves_seed_dataset_with_classical_metrics():
     assert back["result"]["effort"] < 256
     assert brute["result"]["firstValidEffort"] is not None
     assert all(len(t["bitstring"]) == 8 for t in brute["timetables"] + back["timetables"])
+
+
+def test_api_serves_real_unitime_dataset_by_default():
+    client = TestClient(create_app())
+    listed = {d["id"]: d for d in client.get("/api/datasets").json()}
+    assert listed["unitime"]["active"] and listed["unitime"]["qubits"] == 16 and listed["seed"]["qubits"] == 8
+    assert listed["unitime-small"]["qubits"] == 8 and not listed["unitime-small"]["active"]
+    assert listed["unitime-loose"]["qubits"] == 8 and not listed["unitime-loose"]["active"]
+    small = client.get("/api/datasets/unitime-small").json()
+    assert len(small["courses"]) == 4 and all(course["timePrefs"] for course in small["courses"])
+    assert len(client.get("/api/datasets/seed").json()["courses"]) == 4
+    assert client.get("/api/datasets/nope").status_code == 404
+    configuration = client.get("/api/configuration").json()
+    assert len(configuration["courses"]) == 8 and len(configuration["timeSlots"]) == 4
+    assert all(course["classroomId"] for course in configuration["courses"])
+    assert "studentGroups" in configuration
+    assert {c["id"] for c in configuration["constraints"]} >= {"student_conflict", "classroom_conflict"}
+
+    brute = client.post("/api/scheduling/brute-force", json={"configuration": configuration}).json()
+    back = client.post("/api/scheduling/backtracking", json={"configuration": configuration}).json()
+    grover = client.post("/api/scheduling/grover", json={"configuration": configuration, "shots": 256}).json()
+    assert brute["result"]["validSchedules"] == back["result"]["validSchedules"] == grover["result"]["markedStates"] > 0
+    assert grover["result"]["qubits"] == 16

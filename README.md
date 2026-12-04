@@ -1,367 +1,209 @@
-# Quantum Timetable Optimization
+# Hybrid Quantum-Classical University Timetable Optimization
 
-A Hybrid Quantum-Classical University Timetable Optimization project using **Grover's Algorithm**, **Brute Force Search**, and **Backtracking Search** to find valid university course schedules.
+This project finds valid university timetables in two ways and compares them:
+- **Grover's algorithm** (Qiskit), run on an ideal simulator and on a noisy one
+- **brute force** and **backtracking** search
 
-## 1. Project Overview
+It runs on **real course timetabling data from Purdue University** (UniTime benchmark, Computer Science, Fall 2007). A documented data pipeline cleans that data.
 
-This project explores how quantum computing can be applied to university timetable scheduling.
+| | |
+|---|---|
+| Main problem | 8 most connected real classes × 4 time slots = **16 qubits**, 65,536 possible timetables, 4 valid |
+| Small problems | 4 real classes × 4 slots = 8 qubits: `unitime-small`, 36 valid (oracle proofs); `unitime-loose`, 54 valid (noise experiments) |
+| Explanation problem | Synthetic seed, 4 courses × 4 slots = 8 qubits |
+| Solvers | Brute force (exact minimum), branch-and-bound, backtracking, Grover. All use one shared cost function and validator. |
+| Simulators | Qiskit Aer ideal (statevector) and noisy (density matrix: depolarizing + readout noise, up to 10 qubits) |
+| Interface | React dashboard + FastAPI backend |
 
-The system uses:
+Further reading:
+- [docs/project-qa-guide.md](docs/project-qa-guide.md): methodology, circuits, probabilities, results, comparison, noise
+- [docs/unitime-data-report.md](docs/unitime-data-report.md): how the real data was cleaned
+- [docs/presentation-notes.md](docs/presentation-notes.md): talking points and expected questions
+- [docs/circuit-design-notes.md](docs/circuit-design-notes.md): why the circuit is built this way, and the alternatives we rejected
+- [backend/README.md](backend/README.md): API routes and backend details
 
-- **Quantum Algorithm:** Grover's Algorithm using Qiskit and Qiskit Aer.
-- **Classical Algorithms:** Brute Force Search and Backtracking Search.
-- **Backend:** Python and FastAPI.
-- **Frontend:** React.
-- **Dataset:** Generated synthetic university timetable data stored in JSON.
-
-The initial prototype uses:
-
-- 4 courses
-- 4 lecturers
-- 2 classrooms
-- 4 time slots
-
-Each course is assigned a fixed lecturer and classroom. The optimization algorithms search for suitable time slots.
-
-## 2. Project Structure
+## 1. Project structure
 
 ```text
-quantum-timetable/
-│
-├── .venv/                       # Python virtual environment
-│
-├── data/
-│   ├── __init__.py
-│   ├── generate_seed.py          # Generate synthetic seed data
-│   ├── seed_loader.py            # Load seed data from JSON
-│   └── timetable_seed.json       # Generated timetable dataset
-│
-├── quantum/
-│   ├── __init__.py
-│   ├── constraints.py            # Schedule validation rules
-│   ├── oracle.py                 # Grover oracle
-│   └── grover.py                 # Grover algorithm implementation
-│
-├── classical/
-│   ├── __init__.py
-│   ├── brute_force.py            # Brute Force Search
-│   └── backtracking.py           # Backtracking Search
-│
+.
 ├── backend/
-│   ├── __init__.py
-│   └── main.py                   # FastAPI application
-│
-├── frontend/                     # React frontend
-│
-├── main.py                       # Main Python entry point
-├── requirements.txt              # Python dependencies
-├── .gitignore
-└── README.md
+│   ├── app/
+│   │   ├── algorithms/        # bruteforce.py, backtracking.py, grover.py (runs the simulations)
+│   │   ├── quantum/           # oracle, diffuser, circuit builder, noise model, circuit-size estimate
+│   │   ├── engine/            # encoder (bitstring <-> timetable), room allocation, the shared validator
+│   │   ├── database/
+│   │   │   ├── data/          # seed dataset + loaders; unitime/ holds raw, interim, processed data
+│   │   │   └── pipeline/      # 6-step UniTime data pipeline (acquire -> export)
+│   │   ├── schemas/           # Pydantic models = API contract
+│   │   ├── services/          # dataset selection, in-memory configuration and experiment stores
+│   │   ├── api/routes.py      # REST endpoints
+│   │   └── main.py            # FastAPI app
+│   ├── experiments/           # offline studies: circuit size, circuit figures, noise study
+│   └── tests/                 # pytest suite
+├── frontend/                  # React + Vite dashboard
+├── docs/                      # reports, presentation notes, circuit figures
+└── requirements.txt
 ```
 
-## 3. Requirements
-
-Before setting up the project, install:
+## 2. Requirements
 
 - Python 3.10 or newer
-- Node.js and npm (for the React frontend)
+- Node.js (for the frontend)
 - Git
-- Visual Studio Code (recommended)
 
-Check your installed versions:
+## 3. Set up
 
-```bash
-python --version
-node --version
-npm --version
-git --version
-```
-
-## 4. Clone the Repository
-
-Clone the project repository:
-
-```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-```
-
-Navigate into the project folder:
-
-```bash
-cd quantum-timetable
-```
-
-> Replace `<YOUR_GITHUB_REPOSITORY_URL>` with the actual GitHub repository URL.
-
-## 5. Set Up Python Environment
-
-We use one Python virtual environment for the entire Python project.
-
-### Windows
-
-Create the virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-Activate it using PowerShell:
+From the repository root:
 
 ```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Or using Command Prompt:
-
-```cmd
-.venv\Scripts\activate.bat
-```
-
-### macOS / Linux
-
-Create the virtual environment:
-
-```bash
-python3 -m venv .venv
-```
-
-Activate it:
-
-```bash
-source .venv/bin/activate
-```
-
-When activated, your terminal should display:
-
-```text
-(.venv)
-```
-
-## 6. Install Dependencies
-
-Make sure your virtual environment is activated.
-
-Install all Python dependencies:
-
-```bash
+python -m venv .venv
+.venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-The `requirements.txt` file should contain:
+The virtual environment does not have to sit in the repository. If it lives elsewhere (for example one folder up, `..\.venv`), skip activation and call its Python directly from the repository root, e.g. `..\.venv\Scripts\python.exe -m pytest backend/tests -q`.
 
-```text
-qiskit
-qiskit-aer
-numpy
-matplotlib
-fastapi
-uvicorn
+Frontend:
+
+```powershell
+cd frontend
+pnpm install                         # or: npm install
 ```
 
-## 7. Generate Seed Data
+## 4. Run
 
-The project uses synthetic seed data for algorithm testing and application development.
+**Backend** (from the repository root):
 
-Generate the initial dataset:
-
-```bash
-python -m data.generate_seed
-```
-
-The generated dataset will be saved automatically to:
-
-```text
-data/timetable_seed.json
-```
-
-The generator uses a fixed random seed (`42`) by default, so teammates can generate the same initial dataset.
-
-To load the generated dataset in Python:
-
-```python
-from data.seed_loader import load_seed_data
-
-data = load_seed_data()
-
-print(data["courses"])
-print(data["lecturers"])
-print(data["classrooms"])
-print(data["time_slots"])
-```
-
-**Important:** Generate the seed data before running the algorithms or backend for the first time.
-
-## 8. Run the Project
-
-### Run the Main Python Program
-
-From the project root directory:
-
-```bash
-python main.py
-```
-
-The main program loads the dataset and runs the classical Brute Force algorithm.
-
-It displays:
-
-- Total possible schedules
-- Number of valid schedules
-- Example valid schedules
-
-For the initial configuration of 4 courses and 4 time slots, the search space contains:
-
-```text
-4^4 = 256 possible schedules
-```
-
-The number of valid schedules depends on the generated dataset and its constraints.
-
-### Run the FastAPI Backend
-
-Start the backend from the project root:
-
-```bash
+```powershell
 uvicorn backend.main:app --reload
 ```
 
-The API will be available at:
+- API: http://127.0.0.1:8000, interactive docs at http://127.0.0.1:8000/docs
+- The real UniTime dataset is served by default. Set `TIMETABLE_DATASET=seed` to start with the synthetic benchmark instead.
 
-```text
-http://127.0.0.1:8000
-```
+**Frontend** (second terminal):
 
-FastAPI interactive documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-> The backend must have its FastAPI application and API routes implemented before this command can work.
-
-The backend foundation is now available. Its route contract, run instructions, and test command are documented in [`backend/README.md`](backend/README.md).
-
-## 9. Frontend Setup
-
-The frontend uses React and Node.js.
-
-After the React application has been initialized inside the `frontend/` directory, open a separate terminal:
-
-```bash
+```powershell
 cd frontend
-npm install
-npm run dev
+pnpm dev                             # or: npm run dev
 ```
 
-The frontend development server will display its local URL in the terminal.
+Open http://localhost:8443.
 
-> Frontend commands depend on the React project's `package.json` and configured scripts.
+**In the dashboard:**
+- **Configuration → Load dataset** switches between the real data (16 qubits), the small real data (8 qubits) and the seed (8 qubits).
+- **Quantum Solver → Simulator → noisy** runs Grover with gate and readout noise and shows a noise score. The noisy simulator needs 10 qubits or fewer, so use the seed dataset.
 
-## 10. Scheduling Constraints
+## 5. The real data
 
-The project considers the following constraints:
+The dataset is built by a pipeline with one module per step:
 
-| Constraint | Description |
+```powershell
+python -m backend.app.database.pipeline     # acquire, extract, clean, transform, validate, export
+```
+
+- Raw files are checksum-verified.
+- Every cleaning rule reports how many rows it changed, and a table shows which of the 5 constraints bind (`backend/app/database/data/unitime/reports/pipeline_report_8x4.md`, `..._4x4.md`).
+- The result is checked against Purdue's real timetable before it is published.
+
+The full story is in [docs/unitime-data-report.md](docs/unitime-data-report.md).
+
+## 6. Scheduling constraints
+
+| Constraint | Rule |
 |---|---|
-| Lecturer Conflict | A lecturer cannot teach two courses at the same time. |
-| Classroom Conflict | A classroom cannot be used by two courses at the same time. |
-| Lecturer Availability | A course must be scheduled during its lecturer's available time slots. |
-| One Slot Per Course | Each course must receive exactly one time slot. |
+| Lecturer conflict | A lecturer cannot teach two courses in the same slot. |
+| Classroom conflict | A room cannot host two courses in the same slot, or a slot in which it is already booked. |
+| One slot per course | Every course gets exactly one slot. |
+| Availability | A course only runs in slots allowed for the course, its lecturer and its room. |
+| Student conflict | Courses that share students cannot share a slot. |
 
-The same constraint rules should be used when evaluating the quantum and classical algorithms.
+All solvers use the same validator (`backend/app/engine/validator.py`) and the same cost function (`backend/app/engine/cost.py`). The cost function writes every hard rule as cost terms with penalty P and adds the real UniTime time preferences as small soft weights. P is larger than all soft weights together, so a timetable is valid exactly when its cost is below P (the tests check this on every timetable).
 
-## 11. Git Workflow
+The classical endpoints refuse problems with more than 2^20 timetables (HTTP 422).
 
-Before starting development, make sure you are on the correct branch.
+## 7. Test and reproduce
 
-Check your current branch:
-
-```bash
-git branch
+```powershell
+python -m pytest backend/tests -q                            # backend tests
+python -m backend.app.database.data.try_unitime              # all solvers vs Purdue's real timetable
+python -m backend.experiments.circuit_stats seed unitime     # compiled circuit size
+python -m backend.experiments.oracle_resources               # truth-table vs rule-based oracle size
+python -m backend.experiments.gas_runs unitime-small --seeds 5  # Grover Adaptive Search, one progress line per round (main instance: 12-72 min per seed)
+python -m backend.experiments.draw_circuits                  # circuit figures in docs/figures
+python -m backend.experiments.repeated_runs                  # 10 runs each, mean ± std -> docs/results (~2 minutes)
+python -m backend.experiments.noise_study                    # noise study of plain Grover (~25 minutes)
+python -m backend.experiments.qaoa_runs unitime-small unitime  # QAOA p = 1..3 (~3 minutes)
+python -m backend.experiments.compare_all unitime            # 4-solver comparison table -> docs/results/comparison_unitime.md
+python -m backend.experiments.noise_study_gas --quick        # GAS noise study + ZNE, tiny run (~2 minutes)
+python -m backend.experiments.noise_study_gas --shots 1000   # full GAS noise study (about 4 hours)
 ```
 
-Create a new feature branch:
+## 8. Git workflow
 
 ```bash
 git checkout -b feature/your-feature-name
-```
-
-After making changes:
-
-```bash
 git add .
 git commit -m "Describe your changes"
 git push -u origin feature/your-feature-name
 ```
 
-Create a Pull Request on GitHub when your changes are ready to be reviewed.
+Open a pull request on GitHub when the change is ready for review.
 
-## 12. Important Notes for Team Members
+## 9. Notes for team members
 
-1. Do not commit the `.venv/` directory.
-2. Do not commit unnecessary Python cache files.
-3. Always activate the virtual environment before running Python commands.
-4. Install dependencies using `pip install -r requirements.txt`.
-5. Generate seed data before running the algorithms if `timetable_seed.json` does not exist.
-6. Use the shared JSON dataset instead of creating separate hardcoded datasets for each algorithm.
-7. Keep the constraint validation logic consistent across all algorithms.
-8. Communicate before changing the dataset structure because other modules depend on it.
+1. Don't commit `.venv/` or cache files (`.gitignore` covers them).
+2. Run Python commands from the repository root (imports start with `backend.`).
+3. Keep constraint logic in `engine/validator.py` only, so every solver stays consistent.
+4. Don't edit `backend/app/database/data/unitime/processed/` by hand. Change the pipeline and re-run it.
+5. Tell the team before changing the dataset structure or the API schema, because the frontend depends on both.
 
-## 13. Troubleshooting
+## 10. Troubleshooting
 
-### Python cannot find a module
+| Problem | Fix |
+|---|---|
+| `No module named 'backend'` or `'pydantic'` | Activate `.venv`, run `pip install -r requirements.txt`, and run from the repository root. |
+| PowerShell blocks `.venv` activation | Use Command Prompt: `.venv\Scripts\activate.bat` |
+| `pnpm` fails with "Cannot find module ... corepack" | Run `corepack enable` or `npm i -g pnpm`, or start Vite directly: `node node_modules/vite/bin/vite.js` |
+| Backend doesn't reload after edits (OneDrive folders) | Set `WATCHFILES_FORCE_POLLING=true` before `uvicorn ... --reload`. |
+| Port 8000 already in use | `uvicorn backend.main:app --reload --port 8001`, and set `VITE_API_BASE_URL` in `frontend/.env` |
+| The dashboard still shows old data | Configuration → Load dataset, or Reload from backend. |
+| The noisy simulator is blocked | It supports at most 10 qubits; load the seed dataset. |
 
-Make sure the virtual environment is activated and dependencies are installed:
+## 11. Status
 
-```bash
-pip install -r requirements.txt
-```
+- [x] Synthetic seed dataset
+- [x] Real UniTime dataset with a cleaning and validation pipeline
+- [x] Shared constraint validator (5 constraints)
+- [x] Brute force and backtracking search
+- [x] Grover's algorithm on Qiskit Aer (ideal)
+- [x] Noisy simulation with readout mitigation and noise scores
+- [x] QAOA (p = 1..3, COBYLA) on the same cost function (`backend/app/algorithms/qaoa.py`)
+- [x] Noise-aware cap on Grover iterations and zero-noise extrapolation (`backend/app/quantum/mitigation.py`)
+- [x] FastAPI backend and React dashboard
+- [x] Classical vs quantum comparison: brute force, branch-and-bound, GAS and QAOA on one cost function (`docs/results/comparison_*.md`)
+- [x] Grover Adaptive Search (BBHT random k, threshold updates, no M needed; `backend/app/algorithms/gas.py`)
+- [x] Constraint-based (non-truth-table) oracle with a cost register (`backend/app/quantum/cost_oracle.py`), proven equal to the classical cost on every timetable; resources in `docs/results/oracle_resources.md`
+- [x] Courses with several allowed rooms (fixed to the room Purdue used)
+- [ ] Persistent experiment storage (database)
 
-Run Python modules from the project root directory.
+### Results at a glance
 
-### Seed data file not found
+Main instance: 8 real classes x 4 slots, 16 qubits, 65,536 timetables, 4 valid, optimum cost 3
+([comparison_unitime.md](docs/results/comparison_unitime.md)). Quantum results are from the Qiskit Aer simulator.
 
-Generate the dataset:
+| Method | Optimum reached | Effort |
+|---|---|---|
+| Brute force | yes (exact) | 65,536 cost evaluations |
+| Branch-and-bound | yes (proven) | 345 search nodes |
+| GAS, rule-based oracle (24 qubits) | 3 of 3 runs | 91.7 oracle calls (mean) |
+| QAOA, p = 3 (16 qubits) | 3 of 5 runs | 60.8 circuit runs x 512 shots |
 
-```bash
-python -m data.generate_seed
-```
+Noise, 8-qubit instance ([noise_study_gas.md](docs/results/noise_study_gas.md)): at a CX error of 1e-4 one
+Grover iteration keeps about half its gain (0.52 vs 0.98 ideal; ZNE 0.58 to 0.75). At 1e-3 the GAS circuit is at
+random-guess level (0.20 vs 0.21) and mitigation cannot recover it, while QAOA keeps 0.43 of 0.48 and readout
+mitigation + ZNE bring it back to 0.48 ([comparison_unitime-loose.md](docs/results/comparison_unitime-loose.md)).
 
-### PowerShell does not allow environment activation
-
-If PowerShell blocks activation, use Command Prompt instead:
-
-```cmd
-.venv\Scripts\activate.bat
-```
-
-### Port 8000 is already in use
-
-Run the backend on another port:
-
-```bash
-uvicorn backend.main:app --reload --port 8001
-```
-
----
-
-## 14. Development Status
-
-This project is under active development.
-
-Features are being implemented progressively:
-
-- [x] Initial project structure
-- [x] Synthetic seed data generation
-- [x] JSON seed data loading
-- [x] Initial constraint validation
-- [x] Brute Force Search
-- [ ] Backtracking Search
-- [ ] Grover's Algorithm implementation
-- [ ] Quantum and classical performance comparison
-- [ ] FastAPI integration
-- [ ] React frontend integration
-
-**Project:** Hybrid Quantum-Classical University Timetable Optimization  
+**Project:** Hybrid Quantum-Classical University Timetable Optimization
 **Purpose:** University Software Engineering Project

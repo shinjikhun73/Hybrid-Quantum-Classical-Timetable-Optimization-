@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
-import { algorithmMeta, ALGORITHMS, isQuantum } from '@/lib/algorithms'
+import { algorithmMeta, ALGORITHMS, isQuantum, isSimulatedAlgorithm } from '@/lib/algorithms'
 import { axis, grid, tip } from '@/lib/chartTheme'
 import type { Experiment, QuantumResult } from '@/types'
 
@@ -20,7 +20,7 @@ export function TrendChart({ exps }: { exps: Experiment[] }) {
         <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
         <XAxis dataKey="name" tick={axis} axisLine={false} tickLine={false} />
         <YAxis tick={axis} axisLine={false} tickLine={false} unit=" ms" />
-        <Tooltip contentStyle={tip} formatter={(v, n) => [`${v} ms`, algorithmMeta[n as keyof typeof algorithmMeta]?.label ?? n]} />
+        <Tooltip contentStyle={tip} formatter={(v, n) => [`${v} ms`, isSimulatedAlgorithm(n as keyof typeof algorithmMeta) ? 'Simulated execution time' : 'Execution time']} />
         <Legend formatter={(n) => algorithmMeta[n as keyof typeof algorithmMeta].label} wrapperStyle={{ fontSize: 12 }} />
         {ALGORITHMS.map((a) => <Line key={a} dataKey={a} stroke={algorithmMeta[a].color} strokeWidth={2} dot={{ r: 3 }} connectNulls />)}
       </LineChart>
@@ -31,7 +31,7 @@ export function TrendChart({ exps }: { exps: Experiment[] }) {
 export function AvgTimeChart({ exps }: { exps: Experiment[] }) {
   const data = ALGORITHMS.map((a) => {
     const xs = exps.flatMap((e) => e.results.filter((r) => r.algorithm === a))
-    return { name: algorithmMeta[a].label, v: xs.length ? Number((xs.reduce((s, r) => s + r.executionMs, 0) / xs.length).toFixed(2)) : 0, n: xs.length, color: algorithmMeta[a].color }
+    return { name: algorithmMeta[a].label, algorithm: a, v: xs.length ? Number((xs.reduce((s, r) => s + r.executionMs, 0) / xs.length).toFixed(2)) : 0, n: xs.length, color: algorithmMeta[a].color }
   }).filter((d) => d.n > 0)
   if (!data.length) return <Empty text="No results to average yet." />
   return (
@@ -40,7 +40,7 @@ export function AvgTimeChart({ exps }: { exps: Experiment[] }) {
         <CartesianGrid strokeDasharray="3 3" stroke={grid} vertical={false} />
         <XAxis dataKey="name" tick={axis} axisLine={false} tickLine={false} />
         <YAxis tick={axis} axisLine={false} tickLine={false} unit=" ms" />
-        <Tooltip cursor={{ fill: '#F7F9FC' }} contentStyle={tip} formatter={(_v, _n, p) => [`${p.payload.v} ms average over ${p.payload.n} run${p.payload.n > 1 ? 's' : ''}`, 'Execution time']} />
+        <Tooltip cursor={{ fill: '#F7F9FC' }} contentStyle={tip} formatter={(_v, _n, p) => [`${p.payload.v} ms average over ${p.payload.n} run${p.payload.n > 1 ? 's' : ''}`, isSimulatedAlgorithm(p.payload.algorithm) ? 'Simulated execution time' : 'Execution time']} />
         <Bar dataKey="v" radius={[6, 6, 0, 0]} maxBarSize={56}>{data.map((d) => <Cell key={d.name} fill={d.color} />)}</Bar>
       </BarChart>
     </ResponsiveContainer>

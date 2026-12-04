@@ -1,8 +1,8 @@
 import { Badge } from '@/components/shared/Badge'
 import { toast } from '@/stores/toastStore'
 import { useConfigurationStore } from '@/stores/configurationStore'
-import { validateClassroom, validateCourse, validateLecturer, validateTimeSlot } from '@/lib/validation'
-import type { Classroom, Course, Lecturer, TimeSlot } from '@/types'
+import { validateClassroom, validateCourse, validateLecturer, validateStudentGroup, validateTimeSlot } from '@/lib/validation'
+import type { Classroom, Course, Lecturer, StudentGroup, TimeSlot } from '@/types'
 import EntityManager, { type FieldSpec } from './EntityManager'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -40,6 +40,7 @@ export function CoursesTab() {
     { key: 'id', label: 'Course ID', type: 'text', lockOnEdit: true, placeholder: 'C05' },
     { key: 'name', label: 'Course name', type: 'text', placeholder: 'e.g. Algorithms' },
     { key: 'lecturerId', label: 'Assigned lecturer', type: 'select', options: config.lecturers.map((l) => ({ value: l.id, label: `${l.id} — ${l.name}` })) },
+    { key: 'classroomId', label: 'Fixed room', type: 'select', options: [{ value: '', label: 'Any free room' }, ...config.classrooms.map((r) => ({ value: r.id, label: `${r.id} — ${r.name}` }))], hint: 'A fixed room makes courses that share it unable to share a slot.' },
     { key: 'duration', label: 'Duration (hours)', type: 'number' },
     { key: 'availableSlots', label: 'Available time slots', type: 'slots' },
   ]
@@ -50,12 +51,25 @@ export function CoursesTab() {
         { header: 'ID', render: (c) => <span className="font-mono text-xs">{c.id}</span> },
         { header: 'Name', render: (c) => <span className="font-medium">{c.name}</span> },
         { header: 'Lecturer', render: (c) => c.lecturerId },
+        { header: 'Room', render: (c) => c.classroomId ?? <span className="text-muted">Any</span> },
         { header: 'Duration', render: (c) => `${c.duration} h` },
         { header: 'Available slots', render: (c) => <SlotChips ids={c.availableSlots} label={slotLabel} total={slotOptions.length} /> },
       ]}
-      newValues={() => ({ id: nextId('C', config.courses.map((c) => c.id)), name: '', lecturerId: '', duration: '2', availableSlots: slotOptions.map((o) => o.value) })}
-      toValues={(c) => ({ id: c.id, name: c.name, lecturerId: c.lecturerId, duration: num(c.duration), availableSlots: c.availableSlots })}
-      build={(v) => ({ id: s(v.id), name: s(v.name), lecturerId: s(v.lecturerId), duration: Number(v.duration), availableSlots: v.availableSlots as string[] })}
+      newValues={() => ({ id: nextId('C', config.courses.map((c) => c.id)), name: '', lecturerId: '', classroomId: '', duration: '2', availableSlots: slotOptions.map((o) => o.value) })}
+      toValues={(c) => ({ id: c.id, name: c.name, lecturerId: c.lecturerId, classroomId: c.classroomId ?? '', duration: num(c.duration), availableSlots: c.availableSlots })}
+      build={(v) => {
+        const existing = config.courses.find((c) => c.id === s(v.id))
+        return {
+          id: s(v.id),
+          name: s(v.name),
+          lecturerId: s(v.lecturerId),
+          classroomId: s(v.classroomId) || null,
+          duration: Number(v.duration),
+          availableSlots: v.availableSlots as string[],
+          timePrefs: existing?.timePrefs ?? {},
+          roomPref: existing?.roomPref ?? 0,
+        }
+      }}
       validate={(v, e) => validateCourse(config, v, e)}
       onSave={save('courses', 'Course')} onDelete={del('courses', 'Course')}
       searchText={(c) => `${c.id} ${c.name} ${c.lecturerId}`}
@@ -145,6 +159,49 @@ export function TimeSlotsTab() {
       onSave={save('timeSlots', 'Time slot')} onDelete={del('timeSlots', 'Time slot')}
       searchText={(c) => `${c.id} ${c.label} ${c.day}`}
       filter={{ label: 'Day', options: DAYS.map((d) => ({ value: d, label: d })), match: (c, v) => c.day === v }}
+    />
+  )
+}
+
+export function StudentGroupsTab() {
+  const { config, upsert, remove } = useConfigurationStore()
+  const groups = config.studentGroups ?? []
+  const courseOptions = config.courses.map((c) => ({ value: c.id, label: `${c.id} — ${c.name}` }))
+  const save = (group: StudentGroup, isEdit: boolean) => {
+    upsert('studentGroups', group, isEdit)
+    toast.success(`Student group ${group.id} ${isEdit ? 'updated' : 'added'}`)
+  }
+  const del = (group: StudentGroup) => {
+    const error = remove('studentGroups', group.id)
+    error ? toast.error(error) : toast.success(`Student group ${group.id} deleted`)
+  }
+  return (
+    <EntityManager<StudentGroup>
+      noun="Student group" items={groups}
+      fields={[
+        { key: 'id', label: 'Group ID', type: 'text', lockOnEdit: true, placeholder: 'G05' },
+        { key: 'label', label: 'Group name or source', type: 'text', placeholder: 'e.g. Shared students' },
+        { key: 'courseIds', label: 'Courses attended by this group', type: 'multi-select', options: courseOptions, hint: 'Select at least two courses. They cannot share a time slot while Student conflict is enabled.' },
+      ]}
+      slotOptions={[]}
+      columns={[
+        { header: 'ID', render: (g) => <span className="font-mono text-xs">{g.id}</span> },
+        { header: 'Group', render: (g) => g.label || <span className="text-muted">—</span> },
+        { header: 'Courses', render: (g) => (
+          <div className="flex flex-wrap gap-1">
+            {g.courseIds.map((id) => {
+              const course = config.courses.find((c) => c.id === id)
+              return <Badge key={id} tone="primary">{id}{course ? ` · ${course.name}` : ''}</Badge>
+            })}
+          </div>
+        ) },
+      ]}
+      newValues={() => ({ id: nextId('G', groups.map((g) => g.id)), label: '', courseIds: [] })}
+      toValues={(g) => ({ id: g.id, label: g.label, courseIds: g.courseIds })}
+      build={(v) => ({ id: s(v.id), label: s(v.label), courseIds: Array.isArray(v.courseIds) ? v.courseIds : [] })}
+      validate={(v, e) => validateStudentGroup(config, v, e)}
+      onSave={save} onDelete={del}
+      searchText={(g) => `${g.id} ${g.label} ${g.courseIds.join(' ')}`}
     />
   )
 }

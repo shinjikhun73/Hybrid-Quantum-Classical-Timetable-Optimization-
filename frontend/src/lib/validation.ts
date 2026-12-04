@@ -4,12 +4,14 @@ export type FormValues = Record<string, string | string[]>
 export type FormErrors = Record<string, string>
 
 const ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/
+/** Time slots may also be plain numbers, as in the seed and UniTime data (0, 1, 2, 3). */
+const SLOT_ID_RE = /^(?:[A-Za-z][A-Za-z0-9_-]*|\d+)$/
 const str = (v: string | string[] | undefined) => (Array.isArray(v) ? '' : (v ?? '')).trim()
 
-function checkId(v: FormValues, existing: string[], editing: boolean, e: FormErrors) {
+function checkId(v: FormValues, existing: string[], editing: boolean, e: FormErrors, re = ID_RE) {
   const id = str(v.id)
   if (!id) e.id = 'ID is required'
-  else if (!ID_RE.test(id)) e.id = 'Start with a letter; letters, digits, - and _ only'
+  else if (!re.test(id)) e.id = re === SLOT_ID_RE ? 'A number, or start with a letter; letters, digits, - and _ only' : 'Start with a letter; letters, digits, - and _ only'
   else if (id.length > 12) e.id = 'Maximum 12 characters'
   else if (!editing && existing.some((x) => x.toLowerCase() === id.toLowerCase())) e.id = `ID "${id}" already exists`
 }
@@ -47,7 +49,7 @@ export const validateClassroom = (cfg: ProblemConfiguration, v: FormValues, edit
 }
 export const validateTimeSlot = (cfg: ProblemConfiguration, v: FormValues, editing: boolean): FormErrors => {
   const e: FormErrors = {}
-  checkId(v, cfg.timeSlots.map((c) => c.id), editing, e)
+  checkId(v, cfg.timeSlots.map((c) => c.id), editing, e, SLOT_ID_RE)
   checkName(v, e, 'label')
   const s = str(v.start), en = str(v.end)
   if (!s) e.start = 'Required'
@@ -57,6 +59,15 @@ export const validateTimeSlot = (cfg: ProblemConfiguration, v: FormValues, editi
     const clash = cfg.timeSlots.find((t) => t.id !== str(v.id) && t.day === v.day && s < t.end && en > t.start)
     if (clash) e.start = `Overlaps ${clash.label} (${clash.start}–${clash.end}) on ${clash.day}`
   }
+  return e
+}
+export const validateStudentGroup = (cfg: ProblemConfiguration, v: FormValues, editing: boolean): FormErrors => {
+  const e: FormErrors = {}
+  checkId(v, (cfg.studentGroups ?? []).map((g) => g.id), editing, e)
+  checkName(v, e, 'label')
+  const courseIds = Array.isArray(v.courseIds) ? v.courseIds : []
+  if (courseIds.length < 2) e.courseIds = 'Select at least two courses'
+  else if (courseIds.some((id) => !cfg.courses.some((c) => c.id === id))) e.courseIds = 'Remove courses that no longer exist'
   return e
 }
 
@@ -80,5 +91,8 @@ export function configurationIssues(cfg: ProblemConfiguration): Issue[] {
     if (n === 0) out.push({ level: 'warning', text: `${l.id} has no assigned courses` })
   }
   if (!cfg.constraints.some((c) => c.enabled)) out.push({ level: 'warning', text: 'All constraints are disabled; every schedule would be valid' })
+  if (cfg.constraints.find((c) => c.id === 'student_conflict')?.enabled && !(cfg.studentGroups?.length)) {
+    out.push({ level: 'warning', text: 'Student conflict is enabled but no student groups are defined; this constraint has no effect' })
+  }
   return out
 }

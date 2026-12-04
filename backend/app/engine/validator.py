@@ -74,4 +74,18 @@ def validate(
             conflict_courses.update((course_id, room_slots[room_key]))
         room_slots[room_key] = course_id
 
+    if "student_conflict" in enabled:
+        for group in configuration.student_groups:
+            seen: dict[str, str] = {}
+            for course_id in group.course_ids:
+                assignment = by_course.get(course_id)
+                if assignment is None:
+                    continue
+                other = seen.get(assignment.slot_id)
+                if other is not None:
+                    conflicts.append(f"Courses {other} and {course_id} share students ({group.id}) but are both in slot {assignment.slot_id}")
+                    conflict_courses.update((course_id, other))
+                else:
+                    seen[assignment.slot_id] = course_id
+
     return Timetable(id=timetable_id, assignments=assignments, valid=not conflicts, conflicts=conflicts, conflict_courses=sorted(conflict_courses))

@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react'
 import { Card, CardHeader } from '@/components/shared/Card'
 import Button from '@/components/shared/Button'
-import { bitsPerCourse } from '@/lib/encoding'
+import { bitsPerCourse } from '@/lib/problemSize'
 import { download, timetablesToCsv } from '@/lib/export'
 import { toast } from '@/stores/toastStore'
 import type { ProblemConfiguration, Timetable } from '@/types'
@@ -21,8 +21,8 @@ export default function ScheduleDetails({ config, timetable, all }: { config: Pr
               return (
                 <tr key={a.courseId} className="border-t border-line">
                   <td className="px-4 py-2.5"><span className="font-mono text-xs">{a.courseId}</span> {config.courses.find((c) => c.id === a.courseId)?.name}</td>
-                  <td className="px-4 py-2.5">{a.lecturerId}</td>
-                  <td className="px-4 py-2.5">{a.classroomId}</td>
+                  <td className="px-4 py-2.5">{a.lecturerId ?? '—'}</td>
+                  <td className="px-4 py-2.5">{a.classroomId ?? '—'}</td>
                   <td className="px-4 py-2.5">{slot?.label} <span className="text-xs text-muted">{slot?.start}–{slot?.end}</span></td>
                   <td className="px-4 py-2.5 font-mono text-xs text-quantum">{timetable.bitstring?.slice(i * b, (i + 1) * b)}</td>
                 </tr>

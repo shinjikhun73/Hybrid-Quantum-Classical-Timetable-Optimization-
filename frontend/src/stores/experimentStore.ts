@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { isQuantum } from '@/lib/algorithms'
-import { searchSpaceSize } from '@/lib/scheduling'
+import { searchSpaceSize } from '@/lib/problemSize'
 import type { Experiment, GeneratorRun, ProblemConfiguration } from '@/types'
 
 interface ExperimentState {
