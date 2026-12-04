@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { BookOpen, CalendarClock, CheckCircle2, DoorOpen, Layers, Users, UsersRound, Info } from 'lucide-react'
 import PageHeader from '@/components/shared/PageHeader'
 import { Card, CardHeader } from '@/components/shared/Card'
@@ -9,17 +8,17 @@ import AlgorithmSummary from '@/components/dashboard/AlgorithmSummary'
 import ExperimentHistory from '@/components/dashboard/ExperimentHistory'
 import ConfigStatus from '@/components/dashboard/ConfigStatus'
 import ExecutionTimeChart from '@/components/charts/ExecutionTimeChart'
-import { countValidSchedules, searchSpaceSize } from '@/lib/scheduling'
+import { searchSpaceSize } from '@/lib/problemSize'
 import { fmt } from '@/lib/utils'
 import { useAllExperiments } from '@/hooks/useAllExperiments'
+import { useValidScheduleCount } from '@/hooks/useValidScheduleCount'
 import { useConfigurationStore } from '@/stores/configurationStore'
 
 export default function Dashboard() {
   const { config } = useConfigurationStore()
   const { experiments } = useAllExperiments()
   const space = searchSpaceSize(config)
-  // Exhaustive local enumeration, only for small spaces.
-  const valid = useMemo(() => (space <= 100_000 ? countValidSchedules(config) : null), [config, space])
+  const validCount = useValidScheduleCount(config)
   const latest = experiments[0]
 
   return (
@@ -28,7 +27,7 @@ export default function Dashboard() {
 
       <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#F6DFB2] bg-[#FFF9EC] px-4 py-3 text-sm text-[#7A5210]">
         <Info className="mt-0.5 size-4 shrink-0" />
-        <p>The configuration and experiment history are loaded from the FastAPI backend. The valid-schedule value is a client-side preview; run a solver to record measured backend results.</p>
+        <p>The configuration, the experiment history and every count on this page come from the FastAPI backend. Quantum run times are simulator times.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
@@ -38,7 +37,12 @@ export default function Dashboard() {
         <KpiCard label="Classrooms" value={config.classrooms.length} icon={DoorOpen} />
         <KpiCard label="Time Slots" value={config.timeSlots.length} icon={CalendarClock} />
         <KpiCard label="Search Space" value={fmt(space)} hint={`${config.timeSlots.length}^${config.courses.length} schedules`} icon={Layers} accent="text-quantum bg-[#F1EEFD]" />
-        <KpiCard label="Valid Schedules" value={valid === null ? 'n/a' : fmt(valid)} hint="Client-side preview" icon={CheckCircle2} accent="text-success bg-[#E7F7F0]" />
+        <KpiCard label="Valid Schedules" value={validCount.value === null ? '—' : fmt(validCount.value)}
+          hint={validCount.error ?? (validCount.value === null ? 'Counted by the backend on request' : 'Backend brute-force count')}
+          icon={CheckCircle2} accent="text-success bg-[#E7F7F0]"
+          action={<button type="button" disabled={validCount.running} onClick={validCount.count} className="text-[11px] font-medium text-primary hover:underline disabled:text-muted">
+            {validCount.running ? 'Counting…' : validCount.value === null ? 'Count with backend' : 'Recount'}
+          </button>} />
       </div>
 
       {latest ? (

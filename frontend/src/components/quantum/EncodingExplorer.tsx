@@ -1,15 +1,18 @@
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { Card, CardHeader } from '@/components/shared/Card'
 import { Badge } from '@/components/shared/Badge'
-import { bitsPerCourse } from '@/lib/encoding'
-import { decodeToTimetable } from '@/lib/solvers'
+import { decodeBitstring } from '@/lib/encoding'
+import { bitsPerCourse } from '@/lib/problemSize'
+import { useValidatedTimetable } from '@/hooks/useValidatedTimetable'
 import { cn } from '@/lib/utils'
 import type { ProblemConfiguration } from '@/types'
 
 export default function EncodingExplorer({ config, bits, onBits }: { config: ProblemConfiguration; bits: string; onBits: (b: string) => void }) {
   const b = bitsPerCourse(config)
   const patterns = Array.from({ length: 2 ** b }, (_, i) => i.toString(2).padStart(b, '0'))
-  const tt = decodeToTimetable(config, bits)
+  // Decoding is a display convention; whether the decoded pick is valid is answered by the backend.
+  const slotIds = decodeBitstring(config, bits)
+  const { timetable: tt, checking, error: validationError } = useValidatedTimetable(config, slotIds, bits)
   const setCourse = (ci: number, pattern: string) => onBits(bits.slice(0, ci * b) + pattern + bits.slice((ci + 1) * b))
   const slotOf = (p: string) => config.timeSlots[parseInt(p, 2)]?.label
 
@@ -62,7 +65,7 @@ export default function EncodingExplorer({ config, bits, onBits }: { config: Pro
             <p className="text-xs text-muted">Basis state {parseInt(bits || '0', 2)} of {2 ** bits.length}</p>
           </div>
           <div className="ml-auto text-sm">
-            {!tt ? <Badge tone="demo">Invalid · non-existent slot</Badge> : tt.valid ? <span className="flex items-center gap-1.5 text-success"><CheckCircle2 className="size-4" />Valid schedule</span> : (
+            {!slotIds ? <Badge tone="demo">Invalid · non-existent slot</Badge> : validationError ? <Badge tone="demo">{validationError}</Badge> : !tt ? <Badge tone="neutral">{checking ? 'Checking…' : 'No verdict yet'}</Badge> : tt.valid ? <span className="flex items-center gap-1.5 text-success"><CheckCircle2 className="size-4" />Valid schedule</span> : (
               <div><span className="flex items-center gap-1.5 text-danger"><XCircle className="size-4" />Invalid · {tt.conflicts.length} conflict{tt.conflicts.length > 1 ? 's' : ''}</span>
                 <ul className="mt-1 text-xs text-muted">{tt.conflicts.slice(0, 3).map((c) => <li key={c}>{c}</li>)}</ul></div>
             )}

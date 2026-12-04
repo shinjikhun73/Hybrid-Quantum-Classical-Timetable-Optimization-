@@ -28,7 +28,7 @@ export default function QuantumConfigCard(p: Props) {
         <label className="text-xs font-medium">Grover iterations
           <input type="number" min={0} max={64} placeholder={p.optimal !== null ? `Auto (${p.optimal})` : 'Auto'} value={p.iterations ?? ''} onChange={(e) => p.onIterations(e.target.value === '' ? null : Math.max(0, Math.min(64, Math.floor(Number(e.target.value)))))} className={input} />
           <span className="mt-1 flex items-center justify-between text-[11px] font-normal text-muted">
-            {p.optimal !== null ? `Optimal ≈ ${p.optimal} (M = ${p.marked})` : 'Optimal unknown'}
+            {p.optimal !== null ? `Optimal ≈ ${p.optimal} (M = ${p.marked}, last run)` : 'Auto: the backend picks the optimal count'}
             {p.optimal !== null && <button type="button" className="text-quantum hover:underline" onClick={() => p.onIterations(null)}>Use auto</button>}
           </span>
         </label>

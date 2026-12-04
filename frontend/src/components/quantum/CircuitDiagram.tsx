@@ -1,5 +1,5 @@
 import type { ProblemConfiguration } from '@/types'
-import { bitsPerCourse } from '@/lib/encoding'
+import { bitsPerCourse } from '@/lib/problemSize'
 
 export type CircuitStep = 'h' | 'oracle' | 'diffusion' | 'repeat' | 'measure'
 

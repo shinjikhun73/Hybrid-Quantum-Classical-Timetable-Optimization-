@@ -1,25 +1,49 @@
 import { CheckCircle2, MinusCircle, XCircle } from 'lucide-react'
 import { Card, CardHeader } from '@/components/shared/Card'
 import { Badge } from '@/components/shared/Badge'
-import { checkConstraints } from '@/lib/scheduling'
 import type { ProblemConfiguration, Timetable } from '@/types'
 
+/**
+ * Shows the backend validator's verdict for one timetable. The conflict messages come from
+ * the API as they are; the frontend does not check any constraint itself.
+ */
 export default function ValidationPanel({ config, timetable }: { config: ProblemConfiguration; timetable: Timetable }) {
-  const checks = checkConstraints(config, config.courses.map((c) => timetable.assignments.find((a) => a.courseId === c.id)?.slotId ?? ''))
+  const enabled = config.constraints.filter((c) => c.enabled)
+  const disabled = config.constraints.filter((c) => !c.enabled)
   return (
     <Card>
-      <CardHeader title="Constraint validation" action={<Badge tone={timetable.valid ? 'actual' : 'demo'}>{timetable.valid ? 'Valid schedule' : 'Invalid'}</Badge>} />
-      <ul className="divide-y divide-line">
-        {checks.map((c) => (
-          <li key={c.id} className="flex gap-3 px-5 py-3 text-sm">
-            {!c.enabled ? <MinusCircle className="mt-0.5 size-4 shrink-0 text-muted" /> : c.passed ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />}
-            <div>
-              <p className="font-medium">{c.label} <span className="text-xs font-normal text-muted">{!c.enabled ? '· disabled' : c.passed ? '· satisfied' : '· violated'}</span></p>
-              {c.enabled && c.details.map((d) => <p key={d} className="text-xs text-danger">{d}</p>)}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <CardHeader title="Constraint validation" subtitle="Checked by the backend validator"
+        action={<Badge tone={timetable.valid ? 'actual' : 'demo'}>{timetable.valid ? 'Valid schedule' : 'Invalid'}</Badge>} />
+      <div className="space-y-4 p-5 text-sm">
+        {timetable.valid ? (
+          <p className="flex gap-2.5 text-success">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+            <span>No enabled constraint is violated.</span>
+          </p>
+        ) : (
+          <div>
+            <p className="flex gap-2.5 font-medium text-danger">
+              <XCircle className="mt-0.5 size-4 shrink-0" />
+              <span>{timetable.conflicts.length} conflict{timetable.conflicts.length === 1 ? '' : 's'}</span>
+            </p>
+            <ul className="mt-2 space-y-1 pl-6 text-xs text-danger">
+              {timetable.conflicts.map((c) => <li key={c}>{c}</li>)}
+            </ul>
+          </div>
+        )}
+
+        <div className="border-t border-line pt-3">
+          <p className="text-xs font-medium text-muted">Constraints checked for this run</p>
+          <ul className="mt-1.5 space-y-1 text-xs">
+            {enabled.map((c) => <li key={c.id}>{c.label}</li>)}
+            {disabled.map((c) => (
+              <li key={c.id} className="flex items-center gap-1.5 text-muted">
+                <MinusCircle className="size-3.5 shrink-0" />{c.label} · disabled
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </Card>
   )
 }
