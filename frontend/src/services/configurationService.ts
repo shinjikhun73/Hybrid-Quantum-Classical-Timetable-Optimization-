@@ -1,8 +1,11 @@
 import { api } from './api'
 import type { HealthStatus, ProblemConfiguration } from '@/types'
 
+/** A busy free-tier server can take a while to answer, so health gets more than the default 15 s. */
+const HEALTH_TIMEOUT_MS = 30_000
+
 export async function getHealth(): Promise<HealthStatus> {
-  const { data } = await api.get<{ status: 'ok' | 'down' }>('/api/health')
+  const { data } = await api.get<{ status: 'ok' | 'down' }>('/api/health', { timeout: HEALTH_TIMEOUT_MS })
   return { status: data.status, mode: 'backend' }
 }
 export async function getConfiguration(): Promise<ProblemConfiguration> {
