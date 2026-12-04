@@ -9,12 +9,11 @@ import { Badge } from '@/components/shared/Badge'
 import EmptyState from '@/components/shared/EmptyState'
 import KpiCard from '@/components/dashboard/KpiCard'
 import { AvgTimeChart, DistributionChart, IterationChart, TrendChart, ValidShareChart } from '@/components/charts/AnalyticsCharts'
-import { algorithmMeta, isQuantum, originBadge } from '@/lib/algorithms'
+import { algorithmMeta, isQuantum, isSimulatedAlgorithm, originBadge } from '@/lib/algorithms'
 import { download, experimentRecords, experimentsToCsv } from '@/lib/export'
-import { groverBlocker } from '@/lib/groverSim'
 import { cn, fmt } from '@/lib/utils'
 import { useAllExperiments } from '@/hooks/useAllExperiments'
-import { apiErrorMessage, generate } from '@/services/schedulingService'
+import { apiErrorMessage, generate, runBlocker } from '@/services/schedulingService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { useExperimentStore } from '@/stores/experimentStore'
 import { useGeneratorStore } from '@/stores/generatorStore'
@@ -42,7 +41,7 @@ export default function Analytics() {
   const distResult = dist?.results.find((r): r is QuantumResult => isQuantum(r) && r.measurements.length > 0)
   const selected = filtered.find((e) => e.id === selId)
 
-  const sweepBlocker = groverBlocker(config)
+  const sweepBlocker = runBlocker('grover', config)
   const sweep = useMutation({
     mutationFn: async () => {
       const first = await generate('grover', config, { iterations: null, shots, simulator })
@@ -89,12 +88,12 @@ export default function Analytics() {
       </div>
 
       {filtered.length === 0 ? (
-        <Card><EmptyState icon={FlaskConical} title="No experiments match" text={experiments.length === 0 ? 'Run an algorithm from the Timetable Generator or Quantum Solver to record an experiment.' : 'Change the search term.'} /></Card>
+        <Card><EmptyState icon={FlaskConical} title="No experiments match" text={experiments.length === 0 ? 'Run an algorithm from the Timetable Generator or GAS Solver to record an experiment.' : 'Change the search term.'} /></Card>
       ) : (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card><CardHeader title="Performance trends" subtitle="Execution time per experiment (latest 20)" /><div className="p-5"><TrendChart exps={filtered} /></div></Card>
-            <Card><CardHeader title="Algorithm performance" subtitle="Average execution time. Effort units differ and are not averaged." /><div className="p-5"><AvgTimeChart exps={filtered} /></div></Card>
+            <Card><CardHeader title="Performance trends" subtitle="Execution time per experiment; quantum results are simulated (latest 20)" /><div className="p-5"><TrendChart exps={filtered} /></div></Card>
+            <Card><CardHeader title="Algorithm performance" subtitle="Average execution time; quantum results are simulated. Effort units differ and are not averaged." /><div className="p-5"><AvgTimeChart exps={filtered} /></div></Card>
             <Card><CardHeader title="Valid schedule percentages" subtitle="Share of the search space that is valid, and share of Grover shots that were valid" /><div className="p-5"><ValidShareChart exps={filtered} /></div></Card>
             <Card>
               <CardHeader title="Grover iteration experiments" subtitle="Success probability by iteration count"
@@ -135,7 +134,7 @@ export default function Analytics() {
                   {selected.results.slice(0, 9).map((r, i) => (
                     <div key={i} className="rounded-lg border border-line bg-white p-3 text-xs">
                       <p className="mb-1 font-semibold">{algorithmMeta[r.algorithm].label}{r.iterations !== undefined && ` · k=${r.iterations}`}</p>
-                      <p className="text-muted">{r.validSchedules} valid · {r.executionMs.toFixed(2)} ms · {fmt(r.effort)} {r.effortUnit}</p>
+                      <p className="text-muted">{r.validSchedules} valid · {r.executionMs.toFixed(2)} ms{isSimulatedAlgorithm(r.algorithm) ? ' simulated' : ''} · {fmt(r.effort)} {r.effortUnit}</p>
                     </div>
                   ))}
                 </div>
@@ -148,7 +147,7 @@ export default function Analytics() {
             <CardHeader title="Detailed experiment records" subtitle={`${records.length} result row${records.length === 1 ? '' : 's'} · units are per algorithm`} />
             <div className="max-h-[420px] overflow-auto">
               <table className="w-full min-w-[820px] text-left text-sm">
-                <thead className="sticky top-0 bg-surface text-xs text-muted"><tr>{['Experiment', 'Algorithm', 'Valid', 'Time (ms)', 'Effort', 'Unit', 'Success prob.', 'Iter.'].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
+                <thead className="sticky top-0 bg-surface text-xs text-muted"><tr>{['Experiment', 'Algorithm', 'Valid', 'Time (ms; simulated for quantum)', 'Effort', 'Unit', 'Success prob.', 'Iter.'].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
                 <tbody>
                   {(showAll ? records : records.slice(0, 30)).map((r, i) => (
                     <tr key={i} className="border-t border-line">

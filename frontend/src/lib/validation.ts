@@ -61,6 +61,15 @@ export const validateTimeSlot = (cfg: ProblemConfiguration, v: FormValues, editi
   }
   return e
 }
+export const validateStudentGroup = (cfg: ProblemConfiguration, v: FormValues, editing: boolean): FormErrors => {
+  const e: FormErrors = {}
+  checkId(v, (cfg.studentGroups ?? []).map((g) => g.id), editing, e)
+  checkName(v, e, 'label')
+  const courseIds = Array.isArray(v.courseIds) ? v.courseIds : []
+  if (courseIds.length < 2) e.courseIds = 'Select at least two courses'
+  else if (courseIds.some((id) => !cfg.courses.some((c) => c.id === id))) e.courseIds = 'Remove courses that no longer exist'
+  return e
+}
 
 export interface Issue { level: 'error' | 'warning'; text: string }
 /** Whole-configuration consistency checks used by the summary panel. */
@@ -82,5 +91,8 @@ export function configurationIssues(cfg: ProblemConfiguration): Issue[] {
     if (n === 0) out.push({ level: 'warning', text: `${l.id} has no assigned courses` })
   }
   if (!cfg.constraints.some((c) => c.enabled)) out.push({ level: 'warning', text: 'All constraints are disabled; every schedule would be valid' })
+  if (cfg.constraints.find((c) => c.id === 'student_conflict')?.enabled && !(cfg.studentGroups?.length)) {
+    out.push({ level: 'warning', text: 'Student conflict is enabled but no student groups are defined; this constraint has no effect' })
+  }
   return out
 }

@@ -1,6 +1,6 @@
 import { Card, CardHeader } from '@/components/shared/Card'
 import { Badge } from '@/components/shared/Badge'
-import { algorithmMeta } from '@/lib/algorithms'
+import { algorithmMeta, isSimulatedAlgorithm } from '@/lib/algorithms'
 import { fmt } from '@/lib/utils'
 import type { Experiment } from '@/types'
 
@@ -17,7 +17,7 @@ export default function AlgorithmSummary({ experiment }: { experiment: Experimen
                 <span className="size-2.5 rounded-full" style={{ background: m.color }} />{m.label}
               </div>
               <dl className="space-y-1.5 text-xs">
-                <Row k="Execution time" v={`${r.executionMs} ms`} />
+                <Row k={isSimulatedAlgorithm(r.algorithm) ? 'Simulated execution time' : 'Execution time'} v={`${r.executionMs} ms`} />
                 <Row k={m.effortLabel} v={fmt(r.effort)} />
                 {r.iterations !== undefined && <Row k="Grover iterations" v={String(r.iterations)} />}
                 {r.successProbability !== undefined && <Row k="Success probability" v={`${(r.successProbability * 100).toFixed(0)}%`} />}

@@ -7,8 +7,8 @@ import Button from '@/components/shared/Button'
 import { Badge } from '@/components/shared/Badge'
 import EmptyState from '@/components/shared/EmptyState'
 import ComparisonTable from '@/components/comparison/ComparisonTable'
-import { DiscoveryChart, EffortChart, SuccessChart, TimeChart } from '@/components/charts/ComparisonCharts'
-import { algorithmMeta, ALGORITHMS, originBadge } from '@/lib/algorithms'
+import { DiscoveryChart, EffortChart, OutcomeChart, TimeChart } from '@/components/charts/ComparisonCharts'
+import { algorithmMeta, COMPARISON_ALGORITHMS, isGasResult, isQaoaResult, isSimulatedAlgorithm, originBadge } from '@/lib/algorithms'
 import { download, experimentsToCsv } from '@/lib/export'
 import { configurationIssues } from '@/lib/validation'
 import { useAllExperiments } from '@/hooks/useAllExperiments'
@@ -22,8 +22,9 @@ import type { AlgorithmKey, AlgorithmResult } from '@/types'
 
 const DEFS: [AlgorithmKey, string][] = [
   ['brute-force', 'A candidate evaluation is one full constraint check of a complete schedule.'],
-  ['backtracking', 'A search node is one partial assignment tested while building a schedule course by course.'],
-  ['grover', 'An oracle query is one application of the Grover oracle. There is one per iteration.'],
+  ['branch-and-bound', 'A search node is a partial assignment explored while pruning branches that cannot improve the solution.'],
+  ['gas', 'An oracle query is one threshold-oracle application. Each adaptive circuit round measures one candidate.'],
+  ['qaoa', 'A circuit run executes a parameterized QAOA circuit; valid rate is the share of measured schedules that pass constraints.'],
 ]
 
 export default function AlgorithmComparison() {
@@ -31,20 +32,24 @@ export default function AlgorithmComparison() {
   const { iterations, shots, simulator } = useGeneratorStore()
   const record = useExperimentStore((s) => s.record)
   const { experiments, isLoading } = useAllExperiments()
-  const CLASSICAL: AlgorithmKey[] = ['brute-force', 'backtracking']
-  const comparable = experiments.filter((e) => CLASSICAL.every((a) => e.results.some((r) => r.algorithm === a)))
+  const comparable = experiments.filter((e) => new Set(e.results.filter((r) => COMPARISON_ALGORITHMS.includes(r.algorithm)).map((r) => r.algorithm)).size >= 2)
   const [selId, setSelId] = useState<string | null>(null)
   const exp = comparable.find((e) => e.id === selId) ?? comparable[0]
   const res: Partial<Record<AlgorithmKey, AlgorithmResult>> = {}
   exp?.results.forEach((r) => { res[r.algorithm] ??= r })
 
   const errors = configurationIssues(config).filter((i) => i.level === 'error')
-  const blockers = ALGORITHMS.map((a) => runBlocker(a, config)).filter(Boolean)
+  const blockedAlgorithms = COMPARISON_ALGORITHMS.flatMap((algorithm) => {
+    const reason = runBlocker(algorithm, config)
+    return reason ? [{ algorithm, reason }] : []
+  })
+  const availableAlgorithms = COMPARISON_ALGORITHMS.filter((algorithm) => !runBlocker(algorithm, config))
   const run = useMutation({
-    mutationFn: () => generateAvailable(ALGORITHMS, config, { iterations, shots, simulator }),
+    mutationFn: () => generateAvailable(availableAlgorithms, config, { iterations, shots, simulator }),
     onSuccess: ({ runs, skipped }) => {
       const e = record(config, runs, 'Comparison run'); setSelId(e.id); toast.success(`Comparison ${e.id} recorded`)
-      if (skipped.length) toast.info(`${skipped.map((k) => algorithmMeta[k].label).join(', ')} not available on the backend yet; compared classical only.`)
+      if (blockedAlgorithms.length) toast.info(`${blockedAlgorithms.map(({ algorithm }) => algorithmMeta[algorithm].label).join(', ')} skipped for this problem size.`)
+      if (skipped.length) toast.info(`${skipped.map((k) => algorithmMeta[k].label).join(', ')} not implemented on the backend yet.`)
     },
     onError: (e) => toast.error(apiErrorMessage(e, 'Comparison failed. Check the configuration or backend connection.')),
   })
@@ -56,19 +61,20 @@ export default function AlgorithmComparison() {
 
   return (
     <>
-      <PageHeader title="Algorithm Comparison" description="Side-by-side results for brute force, backtracking and Grover's algorithm on the same problem."
-        action={<Button variant="primary" disabled={run.isPending || errors.length > 0 || blockers.length > 0} onClick={() => run.mutate()}>{run.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}{run.isPending ? 'Running…' : 'Run comparison on current configuration'}</Button>} />
+      <PageHeader title="Algorithm Comparison" description="Compare Brute Force, Branch and Bound, Grover Adaptive Search, and QAOA on the same timetable problem."
+        action={<Button variant="primary" disabled={run.isPending || errors.length > 0 || availableAlgorithms.length === 0} onClick={() => run.mutate()}>{run.isPending ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}{run.isPending ? 'Running…' : blockedAlgorithms.length ? 'Run available comparison' : 'Run comparison on current configuration'}</Button>} />
 
       <div className="mb-6 flex gap-3 rounded-xl border border-[#DDD5FA] bg-[#F9F8FE] p-4 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-quantum" />
         <div className="space-y-2">
-          <p><span className="font-semibold">Small-scale simulation.</span> With a few hundred states a classical computer finishes in milliseconds, and the Grover result is simulated on classical hardware. This does not demonstrate practical quantum advantage. Grover's theoretical benefit is a quadratic reduction in oracle queries (about √N), which matters only at far larger scales on fault-tolerant hardware.</p>
-          <ul className="grid gap-1 text-xs text-muted md:grid-cols-3">{DEFS.map(([k, t]) => <li key={k}><span className="font-medium text-ink">{algorithmMeta[k].effortLabel}:</span> {t}</li>)}</ul>
+          <p><span className="font-semibold">Compare solver behavior, not just runtime.</span> Brute Force checks the full search space, while Branch and Bound prunes partial assignments. GAS and QAOA are quantum algorithms simulated on classical hardware; their timings are simulator timings, not evidence of quantum-hardware speedup.</p>
+          <ul className="grid gap-2 text-xs text-muted md:grid-cols-2 xl:grid-cols-4">{DEFS.map(([k, t]) => <li key={k}><span className="font-medium text-ink">{algorithmMeta[k].effortLabel} · {algorithmMeta[k].label}:</span> {t}</li>)}</ul>
+          {blockedAlgorithms.length > 0 && <p className="text-xs text-[#7A5210]">Unavailable for this configuration: {blockedAlgorithms.map(({ algorithm, reason }) => `${algorithmMeta[algorithm].label} — ${reason}`).join(' ')}</p>}
         </div>
       </div>
 
       {isLoading ? <Card><div className="flex items-center justify-center gap-2 p-14 text-sm text-muted"><Loader2 className="size-4 animate-spin" />Loading experiments…</div></Card>
-      : !exp ? <Card><EmptyState icon={GitCompare} title="No comparison available" text="Run a comparison on the current configuration to see all three algorithms side by side." /></Card>
+      : !exp ? <Card><EmptyState icon={GitCompare} title="No comparison available" text="Run a comparison on the current configuration to compare the available solvers side by side." /></Card>
       : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-3">
@@ -85,17 +91,21 @@ export default function AlgorithmComparison() {
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            {ALGORITHMS.map((a) => { const r = res[a]; return (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {COMPARISON_ALGORITHMS.map((a) => { const r = res[a]; const gas = isGasResult(r) ? r : null; const qaoa = isQaoaResult(r) ? r : null; return (
               <Card key={a} className="p-5" >
                 <div className="mb-3 flex items-center gap-2 text-sm font-semibold"><span className="size-2.5 rounded-full" style={{ background: algorithmMeta[a].color }} />{algorithmMeta[a].label}</div>
                 {!r ? <p className="text-sm text-muted">No result in this experiment. Run the comparison again to include it.</p> : <>
                 <p className="text-3xl font-semibold tracking-tight">{r.validSchedules}<span className="ml-1 text-sm font-normal text-muted">valid schedules</span></p>
                 <dl className="mt-3 space-y-1.5 text-xs">
-                  <div className="flex justify-between"><dt className="text-muted">Execution time</dt><dd className="font-medium">{r.executionMs.toFixed(2)} ms</dd></div>
+                  <div className="flex justify-between"><dt className="text-muted">{isSimulatedAlgorithm(a) ? 'Simulated execution time' : 'Execution time'}</dt><dd className="font-medium">{r.executionMs.toFixed(2)} ms</dd></div>
                   <div className="flex justify-between"><dt className="text-muted">{algorithmMeta[a].effortLabel}</dt><dd className="font-medium">{r.effort.toLocaleString()}</dd></div>
-                  {a === 'grover' && <div className="flex justify-between"><dt className="text-muted">Iterations</dt><dd className="font-medium">{r.iterations ?? 'n/a'}</dd></div>}
-                  {a === 'grover' && <div className="flex justify-between"><dt className="text-muted">Success probability</dt><dd className="font-medium">{r.successProbability !== undefined ? `${(r.successProbability * 100).toFixed(1)}%` : 'n/a'}</dd></div>}
+                  {r.bestCost != null && <div className="flex justify-between"><dt className="text-muted">Best cost</dt><dd className="font-medium">{r.bestCost}</dd></div>}
+                  {gas && <div className="flex justify-between"><dt className="text-muted">Circuit rounds</dt><dd className="font-medium">{gas.circuitRuns}</dd></div>}
+                  {qaoa && <>
+                    <div className="flex justify-between"><dt className="text-muted">QAOA layers</dt><dd className="font-medium">{qaoa.layers}</dd></div>
+                    <div className="flex justify-between"><dt className="text-muted">Valid rate</dt><dd className="font-medium">{(qaoa.validRate * 100).toFixed(1)}%</dd></div>
+                  </>}
                 </dl>
                 </>}
               </Card>
@@ -104,7 +114,7 @@ export default function AlgorithmComparison() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <TimeChart res={res} /><EffortChart res={res} />
-            <DiscoveryChart res={res} /><SuccessChart res={res} />
+            <DiscoveryChart res={res} /><OutcomeChart res={res} />
           </div>
           <ComparisonTable res={res} />
         </div>
