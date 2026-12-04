@@ -93,6 +93,13 @@ Open http://localhost:8443.
 
 **In the dashboard:**
 - **Configuration → Load dataset** switches between the real data (16 qubits), the small real data (8 qubits) and the seed (8 qubits).
+- **Configuration → Upload CSV** loads your own dataset for testing. One row per course; several slots or groups are separated by `;`, and an empty `slots` cell means any slot. Courses that share a student group cannot share a slot:
+  ```csv
+  course,lecturer,room,slots,student_groups
+  CS180,Dr. A,LWSN 1142,Mon 08:30;Mon 10:30,Group 1
+  CS182,Dr. A,LWSN 1106,Mon 10:30;Tue 09:00,Group 1
+  ```
+  Uploaded data has no soft preferences, and the solvers' size limits still apply (for example, at most 16 qubits for the quantum solvers).
 - **Quantum Solver → Simulator → noisy** runs Grover with gate and readout noise and shows a noise score. The noisy simulator needs 10 qubits or fewer, so use the seed dataset.
 
 ## 5. The real data

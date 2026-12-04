@@ -19,3 +19,7 @@ export async function getDatasets(): Promise<DatasetInfo[]> {
 export async function getDataset(id: string): Promise<ProblemConfiguration> {
   return (await api.get<ProblemConfiguration>(`/api/datasets/${id}`)).data
 }
+/** Send an uploaded CSV file's text to the backend, which turns it into a dataset (or answers 422 with the reason). */
+export async function uploadCsvDataset(csv: string): Promise<ProblemConfiguration> {
+  return (await api.post<ProblemConfiguration>('/api/datasets/csv', { csv })).data
+}

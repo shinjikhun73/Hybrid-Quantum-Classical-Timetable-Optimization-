@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Loader2, RotateCcw, Save } from 'lucide-react'
+import { useRef, useState, type ChangeEvent } from 'react'
+import { Loader2, RotateCcw, Save, Upload } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import PageHeader from '@/components/shared/PageHeader'
 import Button from '@/components/shared/Button'
@@ -8,7 +8,9 @@ import { Badge } from '@/components/shared/Badge'
 import ConfigSummary from '@/components/configuration/ConfigSummary'
 import ConstraintsTab from '@/components/configuration/ConstraintsTab'
 import { ClassroomsTab, CoursesTab, LecturersTab, StudentGroupsTab, TimeSlotsTab } from '@/components/configuration/tabs'
-import { getDataset, getDatasets, saveConfiguration } from '@/services/configurationService'
+import { getDataset, getDatasets, saveConfiguration, uploadCsvDataset } from '@/services/configurationService'
+import { apiErrorMessage } from '@/services/schedulingService'
+import { qubitsNeeded } from '@/lib/problemSize'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { toast } from '@/stores/toastStore'
 import { cn } from '@/lib/utils'
@@ -37,6 +39,21 @@ export default function Configuration() {
     },
     onError: () => toast.error('Could not load that dataset. Check the backend connection.'),
   })
+  const csvInput = useRef<HTMLInputElement>(null)
+  const uploadCsv = useMutation({
+    mutationFn: async (file: File) => uploadCsvDataset(await file.text()),
+    onSuccess: (cfg, file) => {
+      hydrate(cfg)
+      toast.success(`Loaded ${file.name}: ${cfg.courses.length} courses, ${cfg.timeSlots.length} slots (${qubitsNeeded(cfg)} qubits)`)
+    },
+    onError: (e) => toast.error(apiErrorMessage(e, 'Could not read that CSV file.')),
+  })
+  /** Upload the chosen file, then clear the input so the same file can be chosen again. */
+  const onCsvChosen = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) uploadCsv.mutate(file)
+    e.target.value = ''
+  }
   const save = useMutation({
     mutationFn: () => saveConfiguration(config),
     onSuccess: () => { markSaved(); toast.success('Configuration saved') },
@@ -57,6 +74,11 @@ export default function Configuration() {
                 {datasets.data.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.qubits} qubits</option>)}
               </select>
             )}
+            <input ref={csvInput} type="file" accept=".csv,text/csv" className="hidden" onChange={onCsvChosen} />
+            <Button disabled={uploadCsv.isPending} onClick={() => csvInput.current?.click()}
+              title="One row per course. Header: course,lecturer,room,slots,student_groups. Separate several slots or groups with ;">
+              {uploadCsv.isPending ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}Upload CSV
+            </Button>
             <Button onClick={() => setConfirmReset(true)}><RotateCcw className="size-4" />Reset</Button>
             <Button variant="primary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
               {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}Save configuration
