@@ -16,11 +16,14 @@ export async function saveConfiguration(cfg: ProblemConfiguration) {
 }
 
 export interface DatasetInfo { id: string; name: string; courses: number; timeSlots: number; qubits: number; active: boolean }
+/** The free Render server sleeps when idle and needs up to ~60 s to wake, so dataset requests may wait that long. */
+const DATASET_TIMEOUT_MS = 60_000
+
 export async function getDatasets(): Promise<DatasetInfo[]> {
-  return (await api.get<DatasetInfo[]>('/api/datasets')).data
+  return (await api.get<DatasetInfo[]>('/api/datasets', { timeout: DATASET_TIMEOUT_MS })).data
 }
 export async function getDataset(id: string): Promise<ProblemConfiguration> {
-  return (await api.get<ProblemConfiguration>(`/api/datasets/${id}`)).data
+  return (await api.get<ProblemConfiguration>(`/api/datasets/${id}`, { timeout: DATASET_TIMEOUT_MS })).data
 }
 /** Send an uploaded CSV file's text to the backend, which turns it into a dataset (or answers 422 with the reason). */
 export async function uploadCsvDataset(csv: string): Promise<ProblemConfiguration> {

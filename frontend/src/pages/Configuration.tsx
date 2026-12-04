@@ -66,13 +66,17 @@ export default function Configuration() {
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={dirty ? 'demo' : 'actual'}>{dirty ? 'Unsaved changes' : 'Saved'}</Badge>
-            {datasets.data && (
-              <select aria-label="Load dataset" value="" disabled={loadDataset.isPending}
-                onChange={(e) => e.target.value && loadDataset.mutate(e.target.value)}
-                className="rounded-lg border border-line bg-white px-3 py-2 text-sm">
-                <option value="">Load dataset…</option>
-                {datasets.data.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.qubits} qubits</option>)}
-              </select>
+            {/* Always shown, so a slow or failed list request does not make the dataset picker disappear. */}
+            <select aria-label="Load dataset" value="" disabled={!datasets.data || loadDataset.isPending}
+              onChange={(e) => e.target.value && loadDataset.mutate(e.target.value)}
+              className="rounded-lg border border-line bg-white px-3 py-2 text-sm">
+              <option value="">{datasets.data ? 'Load dataset…' : datasets.isError ? 'Datasets unavailable' : 'Loading datasets…'}</option>
+              {datasets.data?.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.qubits} qubits</option>)}
+            </select>
+            {datasets.isError && !datasets.data && (
+              <Button disabled={datasets.isFetching} onClick={() => datasets.refetch()}>
+                {datasets.isFetching ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}Retry datasets
+              </Button>
             )}
             <input ref={csvInput} type="file" accept=".csv,text/csv" className="hidden" onChange={onCsvChosen} />
             <Button disabled={uploadCsv.isPending} onClick={() => csvInput.current?.click()}
