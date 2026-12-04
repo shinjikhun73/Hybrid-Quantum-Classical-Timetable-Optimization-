@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Card, CardHeader } from '@/components/shared/Card'
-import { algorithmMeta, ALGORITHMS, isQuantum } from '@/lib/algorithms'
+import { algorithmMeta, ALGORITHMS, isQuantum, isSimulatedAlgorithm } from '@/lib/algorithms'
 import { axis, grid, tip } from '@/lib/chartTheme'
 import { fmt } from '@/lib/utils'
 import type { AlgorithmKey, AlgorithmResult } from '@/types'
@@ -24,10 +24,10 @@ const BarFrame = ({ data, unit, tooltip, children }: { data: object[]; unit?: st
 )
 
 export function TimeChart({ res }: { res: Results }) {
-  const data = rows(res).map((x) => ({ name: x.name, v: Number(x.r.executionMs.toFixed(2)), color: x.color }))
+  const data = rows(res).map((x) => ({ name: x.name, algorithm: x.key, v: Number(x.r.executionMs.toFixed(2)), color: x.color }))
   return (
-    <Frame title="Execution time" subtitle="Wall-clock time in milliseconds" note="The Grover figure includes classical simulation overhead and says nothing about quantum hardware speed.">
-      <BarFrame data={data} unit=" ms" tooltip={(p) => [`${p.v} ms`, 'Execution time']}><Bar dataKey="v" radius={[6, 6, 0, 0]} maxBarSize={56}>{data.map((d) => <Cell key={d.name} fill={d.color} />)}</Bar></BarFrame>
+    <Frame title="Execution time" subtitle="Wall-clock time in milliseconds; quantum results are simulated" note="The Grover figure includes classical simulation overhead and says nothing about quantum hardware speed.">
+      <BarFrame data={data} unit=" ms" tooltip={(p) => [`${p.v} ms`, isSimulatedAlgorithm(p.algorithm) ? 'Simulated execution time' : 'Execution time']}><Bar dataKey="v" radius={[6, 6, 0, 0]} maxBarSize={56}>{data.map((d) => <Cell key={d.name} fill={d.color} />)}</Bar></BarFrame>
     </Frame>
   )
 }

@@ -8,7 +8,7 @@ import { Badge } from '@/components/shared/Badge'
 import EmptyState from '@/components/shared/EmptyState'
 import ComparisonTable from '@/components/comparison/ComparisonTable'
 import { DiscoveryChart, EffortChart, SuccessChart, TimeChart } from '@/components/charts/ComparisonCharts'
-import { algorithmMeta, ALGORITHMS, originBadge } from '@/lib/algorithms'
+import { algorithmMeta, ALGORITHMS, isSimulatedAlgorithm, originBadge } from '@/lib/algorithms'
 import { download, experimentsToCsv } from '@/lib/export'
 import { configurationIssues } from '@/lib/validation'
 import { useAllExperiments } from '@/hooks/useAllExperiments'
@@ -92,7 +92,7 @@ export default function AlgorithmComparison() {
                 {!r ? <p className="text-sm text-muted">No result in this experiment. Run the comparison again to include it.</p> : <>
                 <p className="text-3xl font-semibold tracking-tight">{r.validSchedules}<span className="ml-1 text-sm font-normal text-muted">valid schedules</span></p>
                 <dl className="mt-3 space-y-1.5 text-xs">
-                  <div className="flex justify-between"><dt className="text-muted">Execution time</dt><dd className="font-medium">{r.executionMs.toFixed(2)} ms</dd></div>
+                  <div className="flex justify-between"><dt className="text-muted">{isSimulatedAlgorithm(a) ? 'Simulated execution time' : 'Execution time'}</dt><dd className="font-medium">{r.executionMs.toFixed(2)} ms</dd></div>
                   <div className="flex justify-between"><dt className="text-muted">{algorithmMeta[a].effortLabel}</dt><dd className="font-medium">{r.effort.toLocaleString()}</dd></div>
                   {a === 'grover' && <div className="flex justify-between"><dt className="text-muted">Iterations</dt><dd className="font-medium">{r.iterations ?? 'n/a'}</dd></div>}
                   {a === 'grover' && <div className="flex justify-between"><dt className="text-muted">Success probability</dt><dd className="font-medium">{r.successProbability !== undefined ? `${(r.successProbability * 100).toFixed(1)}%` : 'n/a'}</dd></div>}
