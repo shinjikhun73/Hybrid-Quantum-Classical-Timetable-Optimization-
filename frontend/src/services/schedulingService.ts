@@ -25,8 +25,10 @@ const ENDPOINT: Record<AlgorithmKey, string> = {
 }
 /** GAS and QAOA take minutes, so they run as background jobs on the server and we poll for the result. */
 const JOB_POLL_INTERVAL_MS = 3000
-/** A busy server may miss a few polls; give up only after this many failures in a row. */
-const MAX_FAILED_POLLS = 5
+/** While a simulation runs, the free-tier server can take ~30 s to answer a status check (measured on Render). */
+const JOB_POLL_TIMEOUT_MS = 45_000
+/** A busy server may miss several polls; give up only after this many failures in a row (several minutes). */
+const MAX_FAILED_POLLS = 8
 
 interface JobStatus {
   id: string
@@ -51,7 +53,7 @@ async function runAsJob(algorithm: 'gas' | 'qaoa', body: object): Promise<GasRun
       await sleep(JOB_POLL_INTERVAL_MS)
       let job: JobStatus
       try {
-        job = (await api.get<JobStatus>(`/api/jobs/${started.jobId}`)).data
+        job = (await api.get<JobStatus>(`/api/jobs/${started.jobId}`, { timeout: JOB_POLL_TIMEOUT_MS })).data
         failedPolls = 0
       } catch (e) {
         // A 404 means the server restarted and lost the job; anything else may just be a slow reply.
