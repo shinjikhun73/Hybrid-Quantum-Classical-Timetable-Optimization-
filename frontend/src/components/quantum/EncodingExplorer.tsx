@@ -18,7 +18,7 @@ export default function EncodingExplorer({ config, bits, onBits }: { config: Pro
 
   return (
     <Card>
-      <CardHeader title="B · Binary encoding" subtitle={`${b} qubits encode one course's time slot. Select a state per course to decode it.`} />
+      <CardHeader title="B · Timetable encoding" subtitle={`${b} qubits encode one course's time slot. Select states to preview a decoded timetable; this is separate from GAS results.`} />
       <div className="space-y-5 p-5">
         <div className="flex flex-wrap gap-2">
           {patterns.map((p) => (

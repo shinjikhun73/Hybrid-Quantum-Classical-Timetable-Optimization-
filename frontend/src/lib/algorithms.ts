@@ -1,4 +1,4 @@
-import type { AlgorithmKey, AlgorithmResult, DataOrigin, QuantumResult } from '@/types'
+import type { AlgorithmKey, AlgorithmResult, DataOrigin, GasResult, QaoaResult, QuantumResult } from '@/types'
 export const algorithmMeta: Record<AlgorithmKey, { label: string; color: string; effortLabel: string }> = {
   'brute-force': { label: 'Brute Force', color: '#64748B', effortLabel: 'Candidate evaluations' },
   backtracking: { label: 'Backtracking', color: '#315FE8', effortLabel: 'Search nodes' },
@@ -9,6 +9,9 @@ export const algorithmMeta: Record<AlgorithmKey, { label: string; color: string;
 }
 
 export const isQuantum = (r: AlgorithmResult): r is QuantumResult => 'measurements' in r
+export const isGasResult = (r: AlgorithmResult | undefined): r is GasResult => r?.algorithm === 'gas' && 'rounds' in r
+export const isQaoaResult = (r: AlgorithmResult | undefined): r is QaoaResult => r?.algorithm === 'qaoa' && 'validRate' in r
 export const isSimulatedAlgorithm = (algorithm: AlgorithmKey) => algorithm === 'grover' || algorithm === 'gas' || algorithm === 'qaoa'
 export const originBadge = (_o: DataOrigin) => ({ tone: 'actual' as const, label: 'Backend result' })
+export const COMPARISON_ALGORITHMS: AlgorithmKey[] = ['brute-force', 'branch-and-bound', 'gas', 'qaoa']
 export const ALGORITHMS: AlgorithmKey[] = ['brute-force', 'backtracking', 'grover']

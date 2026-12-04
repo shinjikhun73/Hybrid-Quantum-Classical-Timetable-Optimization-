@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { useSettingsStore } from './settingsStore'
 import type { AlgorithmKey, GeneratorRun } from '@/types'
+import type { GeneratorAlgorithmChoice } from './settingsStore'
 
-export type AlgorithmChoice = AlgorithmKey | 'all'
+export type AlgorithmChoice = GeneratorAlgorithmChoice
 interface GeneratorState {
   algorithm: AlgorithmChoice
   iterations: number | null

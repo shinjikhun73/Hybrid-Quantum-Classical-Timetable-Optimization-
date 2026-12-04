@@ -88,7 +88,7 @@ export default function Analytics() {
       </div>
 
       {filtered.length === 0 ? (
-        <Card><EmptyState icon={FlaskConical} title="No experiments match" text={experiments.length === 0 ? 'Run an algorithm from the Timetable Generator or Quantum Solver to record an experiment.' : 'Change the search term.'} /></Card>
+        <Card><EmptyState icon={FlaskConical} title="No experiments match" text={experiments.length === 0 ? 'Run an algorithm from the Timetable Generator or GAS Solver to record an experiment.' : 'Change the search term.'} /></Card>
       ) : (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">

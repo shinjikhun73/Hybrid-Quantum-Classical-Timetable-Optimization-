@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Database, Loader2, RotateCcw, Save } from 'lucide-react'
+import { Loader2, RotateCcw, Save } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import PageHeader from '@/components/shared/PageHeader'
 import Button from '@/components/shared/Button'
@@ -8,7 +8,7 @@ import { Badge } from '@/components/shared/Badge'
 import ConfigSummary from '@/components/configuration/ConfigSummary'
 import ConstraintsTab from '@/components/configuration/ConstraintsTab'
 import { ClassroomsTab, CoursesTab, LecturersTab, StudentGroupsTab, TimeSlotsTab } from '@/components/configuration/tabs'
-import { getConfiguration, getDataset, getDatasets, saveConfiguration } from '@/services/configurationService'
+import { getDataset, getDatasets, saveConfiguration } from '@/services/configurationService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { toast } from '@/stores/toastStore'
 import { cn } from '@/lib/utils'
@@ -26,12 +26,7 @@ type TabId = (typeof TABS)[number]['id']
 export default function Configuration() {
   const { config, dirty, hydrate, reset, markSaved } = useConfigurationStore()
   const [tab, setTab] = useState<TabId>('courses')
-  const [confirm, setConfirm] = useState<'reset' | 'reload' | null>(null)
-  const reload = useMutation({
-    mutationFn: getConfiguration,
-    onSuccess: (cfg) => { hydrate(cfg); toast.success('Configuration reloaded from backend') },
-    onError: () => toast.error('Could not load configuration. Check the backend connection.'),
-  })
+  const [confirmReset, setConfirmReset] = useState(false)
   const datasets = useQuery({ queryKey: ['datasets'], queryFn: getDatasets })
   const loadDataset = useMutation({
     mutationFn: getDataset,
@@ -62,8 +57,7 @@ export default function Configuration() {
                 {datasets.data.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.qubits} qubits</option>)}
               </select>
             )}
-            <Button disabled={reload.isPending} onClick={() => setConfirm('reload')}><Database className="size-4" />Reload from backend</Button>
-            <Button onClick={() => setConfirm('reset')}><RotateCcw className="size-4" />Reset</Button>
+            <Button onClick={() => setConfirmReset(true)}><RotateCcw className="size-4" />Reset</Button>
             <Button variant="primary" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
               {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}Save configuration
             </Button>
@@ -71,7 +65,7 @@ export default function Configuration() {
         } />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-        <div className="min-w-0">
+        <section className="min-w-0">
           <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1">
             {TABS.map((t) => (
               <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
@@ -87,16 +81,15 @@ export default function Configuration() {
           {tab === 'classrooms' && <ClassroomsTab />}
           {tab === 'slots' && <TimeSlotsTab />}
           {tab === 'constraints' && <ConstraintsTab />}
-        </div>
+        </section>
         <ConfigSummary />
       </div>
 
-      {confirm && (
-        <Modal title={confirm === 'reset' ? 'Reset configuration' : 'Reload from backend'} onClose={() => setConfirm(null)}
-          footer={<><Button onClick={() => setConfirm(null)}>Cancel</Button>
-            <Button variant={confirm === 'reset' ? 'danger' : 'primary'} onClick={() => { if (confirm === 'reset') { reset(); toast.success('Configuration cleared') } else reload.mutate(); setConfirm(null) }}>
-              {confirm === 'reset' ? 'Reset' : 'Reload'}</Button></>}>
-          <p className="text-sm">{confirm === 'reset' ? 'This removes all courses, student groups, lecturers, classrooms and time slots from the working configuration.' : 'This discards unsaved edits and loads the configuration currently stored on the backend.'}</p>
+      {confirmReset && (
+        <Modal title="Reset configuration" onClose={() => setConfirmReset(false)}
+          footer={<><Button onClick={() => setConfirmReset(false)}>Cancel</Button>
+            <Button variant="danger" onClick={() => { reset(); toast.success('Configuration cleared'); setConfirmReset(false) }}>Reset</Button></>}>
+          <p className="text-sm">This removes all courses, student groups, lecturers, classrooms and time slots from the working configuration.</p>
         </Modal>
       )}
     </>

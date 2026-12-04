@@ -11,7 +11,7 @@ import { getHealth } from '@/services/configurationService'
 import { simulators } from '@/lib/simulators'
 import { cn } from '@/lib/utils'
 import { useGeneratorStore } from '@/stores/generatorStore'
-import { useSettingsStore } from '@/stores/settingsStore'
+import { useSettingsStore, type GeneratorAlgorithmChoice } from '@/stores/settingsStore'
 import { useUiStore } from '@/stores/uiStore'
 import { toast } from '@/stores/toastStore'
 
@@ -68,8 +68,8 @@ export default function Settings() {
           <CardHeader title="Defaults for new runs" subtitle="Also applied to the current session" />
           <div className="space-y-4 p-5">
             <label className="block text-xs font-medium">Default algorithm
-              <select className={field} value={s.defaultAlgorithm} onChange={(e) => { const v = e.target.value as typeof s.defaultAlgorithm; s.update({ defaultAlgorithm: v }); g.setAlgorithm(v); toast.success('Default algorithm updated') }}>
-                <option value="brute-force">Brute Force</option><option value="backtracking">Backtracking</option><option value="branch-and-bound">Branch and Bound</option><option value="grover">Grover's Algorithm</option><option value="gas">Grover Adaptive Search</option><option value="qaoa">QAOA</option><option value="all">Compare All</option>
+              <select className={field} value={s.defaultAlgorithm} onChange={(e) => { const v = e.target.value as GeneratorAlgorithmChoice; s.update({ defaultAlgorithm: v }); g.setAlgorithm(v); toast.success('Default algorithm updated') }}>
+                <option value="brute-force">Brute Force</option><option value="branch-and-bound">Branch and Bound</option><option value="gas">Grover Adaptive Search</option><option value="qaoa">QAOA</option><option value="all">Compare All</option>
               </select>
             </label>
             <label className="block text-xs font-medium">Default measurement shots
