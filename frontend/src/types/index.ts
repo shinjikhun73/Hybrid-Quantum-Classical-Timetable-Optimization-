@@ -8,6 +8,8 @@ export interface Course {
   classroomId?: string | null
   duration: number
   availableSlots: SlotId[]
+  timePrefs?: Record<SlotId, number>
+  roomPref?: number
 }
 export interface Lecturer {
   id: string
@@ -55,8 +57,9 @@ export interface StudentGroup {
 }
 export interface ScheduleAssignment {
   courseId: string
-  lecturerId: string
-  classroomId: string
+  /** Absent means "take it from the course"; the backend validator fills both in. */
+  lecturerId?: string | null
+  classroomId?: string | null
   slotId: SlotId
 }
 export interface Timetable {
@@ -70,20 +73,24 @@ export interface Timetable {
   count?: number
 }
 
-export type AlgorithmKey = 'brute-force' | 'backtracking' | 'grover'
+export type AlgorithmKey = 'brute-force' | 'backtracking' | 'branch-and-bound' | 'grover' | 'gas' | 'qaoa'
 export type DataOrigin = 'backend'
 
 export interface AlgorithmResult {
   algorithm: AlgorithmKey
   validSchedules: number
   executionMs: number
-  /** Unit differs per algorithm: candidate evaluations, search nodes, or oracle queries. */
+  /** Unit differs per algorithm: candidate evaluations, search nodes, oracle queries, or circuit runs. */
   effort: number
-  effortUnit: 'candidate evaluations' | 'search nodes' | 'oracle queries'
+  effortUnit: 'candidate evaluations' | 'search nodes' | 'oracle queries' | 'circuit runs'
   successProbability?: number
   iterations?: number
   /** Classical solvers: effort spent before the first valid schedule was found. */
   firstValidEffort?: number | null
+  bestCost?: number | null
+  optimal?: boolean | null
+  bestBitstring?: string | null
+  penalty?: number | null
 }
 export interface MeasurementResult {
   bitstring: string
@@ -111,6 +118,45 @@ export interface QuantumResult extends AlgorithmResult {
   /** Present only for runs on the noisy simulator. */
   noise?: NoiseReport | null
 }
+export interface GasRoundResult {
+  round: number
+  threshold: number
+  iterations: number
+  bitstring: string
+  cost: number
+  improved: boolean
+  oracleCalls: number
+}
+export interface GasResult extends AlgorithmResult {
+  algorithm: 'gas'
+  dataQubits: number
+  costQubits: number
+  circuitRuns: number
+  rounds: GasRoundResult[]
+}
+export interface QaoaResult extends AlgorithmResult {
+  algorithm: 'qaoa'
+  layers: number
+  qubits: number
+  gammas: number[]
+  betas: number[]
+  expectedCost: number
+  validRate: number
+  shotsPerRun: number
+  finalShots: number
+}
+export interface AlgorithmRunResponse {
+  result: AlgorithmResult | QuantumResult | GasResult | QaoaResult
+  timetables: Timetable[]
+}
+export interface GasRunResponse {
+  result: GasResult
+  timetables: Timetable[]
+}
+export interface QaoaRunResponse {
+  result: QaoaResult
+  timetables: Timetable[]
+}
 export interface NoiseReport {
   cxError: number
   readoutError: number
@@ -124,7 +170,7 @@ export interface NoiseReport {
 export type RunSource = 'backend'
 export interface GeneratorRun {
   algorithm: AlgorithmKey
-  result: AlgorithmResult | QuantumResult
+  result: AlgorithmResult | QuantumResult | GasResult | QaoaResult
   timetables: Timetable[]
   /** Total valid schedules found, which may exceed the stored list. */
   totalValid: number

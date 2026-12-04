@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ProblemConfiguration } from '@/types'
 
-export type EntityKind = 'courses' | 'lecturers' | 'classrooms' | 'timeSlots'
+export type EntityKind = 'courses' | 'lecturers' | 'classrooms' | 'timeSlots' | 'studentGroups'
 
 const sig = (c: ProblemConfiguration) => JSON.stringify(c)
 
@@ -54,7 +54,7 @@ export const useConfigurationStore = create<ConfigurationState>()(
         dirty: false,
         upsert: (kind, item, isEdit) => {
           const cfg = get().config
-          const list = cfg[kind] as { id: string }[]
+          const list = (cfg[kind] ?? []) as { id: string }[]
           const nextList = isEdit ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]
           commit({ ...cfg, [kind]: nextList } as ProblemConfiguration)
         },
@@ -62,7 +62,7 @@ export const useConfigurationStore = create<ConfigurationState>()(
           const cfg = get().config
           const blocker = usageBlocker(cfg, kind, id)
           if (blocker) return blocker
-          let next: ProblemConfiguration = { ...cfg, [kind]: (cfg[kind] as { id: string }[]).filter((x) => x.id !== id) } as ProblemConfiguration
+          let next: ProblemConfiguration = { ...cfg, [kind]: ((cfg[kind] ?? []) as { id: string }[]).filter((x) => x.id !== id) } as ProblemConfiguration
           if (kind === 'courses' && next.studentGroups) {
             next = { ...next, studentGroups: next.studentGroups.map((g) => ({ ...g, courseIds: g.courseIds.filter((c) => c !== id) })).filter((g) => g.courseIds.length > 1) }
           }
