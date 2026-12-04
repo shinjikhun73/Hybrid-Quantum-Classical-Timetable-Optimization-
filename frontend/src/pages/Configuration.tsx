@@ -7,7 +7,7 @@ import Modal from '@/components/shared/Modal'
 import { Badge } from '@/components/shared/Badge'
 import ConfigSummary from '@/components/configuration/ConfigSummary'
 import ConstraintsTab from '@/components/configuration/ConstraintsTab'
-import { ClassroomsTab, CoursesTab, LecturersTab, TimeSlotsTab } from '@/components/configuration/tabs'
+import { ClassroomsTab, CoursesTab, LecturersTab, StudentGroupsTab, TimeSlotsTab } from '@/components/configuration/tabs'
 import { getConfiguration, getDataset, getDatasets, saveConfiguration } from '@/services/configurationService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { toast } from '@/stores/toastStore'
@@ -15,10 +15,11 @@ import { cn } from '@/lib/utils'
 
 const TABS = [
   { id: 'courses', label: 'Courses', count: (c: ReturnType<typeof useConfigurationStore.getState>['config']) => c.courses.length },
-  { id: 'lecturers', label: 'Lecturers', count: (c: any) => c.lecturers.length },
-  { id: 'classrooms', label: 'Classrooms', count: (c: any) => c.classrooms.length },
-  { id: 'slots', label: 'Time Slots', count: (c: any) => c.timeSlots.length },
-  { id: 'constraints', label: 'Constraints', count: (c: any) => c.constraints.filter((x: any) => x.enabled).length },
+  { id: 'studentGroups', label: 'Student groups', count: (c: ReturnType<typeof useConfigurationStore.getState>['config']) => c.studentGroups?.length ?? 0 },
+  { id: 'lecturers', label: 'Lecturers', count: (c: ReturnType<typeof useConfigurationStore.getState>['config']) => c.lecturers.length },
+  { id: 'classrooms', label: 'Classrooms', count: (c: ReturnType<typeof useConfigurationStore.getState>['config']) => c.classrooms.length },
+  { id: 'slots', label: 'Time Slots', count: (c: ReturnType<typeof useConfigurationStore.getState>['config']) => c.timeSlots.length },
+  { id: 'constraints', label: 'Constraints', count: (c: ReturnType<typeof useConfigurationStore.getState>['config']) => c.constraints.filter((x) => x.enabled).length },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -49,7 +50,7 @@ export default function Configuration() {
 
   return (
     <>
-      <PageHeader title="Problem Configuration" description="Define courses, lecturers, classrooms, time slots and constraints. Changes apply immediately to every page; save to mark a checkpoint."
+      <PageHeader title="Problem Configuration" description="Define courses, student groups, lecturers, classrooms, time slots and constraints. Changes apply immediately to every page; save to mark a checkpoint."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={dirty ? 'demo' : 'actual'}>{dirty ? 'Unsaved changes' : 'Saved'}</Badge>
@@ -81,6 +82,7 @@ export default function Configuration() {
             ))}
           </div>
           {tab === 'courses' && <CoursesTab />}
+          {tab === 'studentGroups' && <StudentGroupsTab />}
           {tab === 'lecturers' && <LecturersTab />}
           {tab === 'classrooms' && <ClassroomsTab />}
           {tab === 'slots' && <TimeSlotsTab />}
@@ -94,7 +96,7 @@ export default function Configuration() {
           footer={<><Button onClick={() => setConfirm(null)}>Cancel</Button>
             <Button variant={confirm === 'reset' ? 'danger' : 'primary'} onClick={() => { if (confirm === 'reset') { reset(); toast.success('Configuration cleared') } else reload.mutate(); setConfirm(null) }}>
               {confirm === 'reset' ? 'Reset' : 'Reload'}</Button></>}>
-          <p className="text-sm">{confirm === 'reset' ? 'This removes all courses, lecturers, classrooms and time slots from the working configuration.' : 'This discards unsaved edits and loads the configuration currently stored on the backend.'}</p>
+          <p className="text-sm">{confirm === 'reset' ? 'This removes all courses, student groups, lecturers, classrooms and time slots from the working configuration.' : 'This discards unsaved edits and loads the configuration currently stored on the backend.'}</p>
         </Modal>
       )}
     </>

@@ -69,7 +69,7 @@ export default function Settings() {
           <div className="space-y-4 p-5">
             <label className="block text-xs font-medium">Default algorithm
               <select className={field} value={s.defaultAlgorithm} onChange={(e) => { const v = e.target.value as typeof s.defaultAlgorithm; s.update({ defaultAlgorithm: v }); g.setAlgorithm(v); toast.success('Default algorithm updated') }}>
-                <option value="brute-force">Brute Force</option><option value="backtracking">Backtracking</option><option value="grover">Grover's Algorithm</option><option value="all">Compare All</option>
+                <option value="brute-force">Brute Force</option><option value="backtracking">Backtracking</option><option value="branch-and-bound">Branch and Bound</option><option value="grover">Grover's Algorithm</option><option value="gas">Grover Adaptive Search</option><option value="qaoa">QAOA</option><option value="all">Compare All</option>
               </select>
             </label>
             <label className="block text-xs font-medium">Default measurement shots

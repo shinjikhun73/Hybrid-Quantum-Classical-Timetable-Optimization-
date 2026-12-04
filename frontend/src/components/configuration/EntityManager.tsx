@@ -10,7 +10,7 @@ import type { FormErrors, FormValues } from '@/lib/validation'
 export interface FieldSpec {
   key: string
   label: string
-  type: 'text' | 'number' | 'select' | 'time' | 'slots'
+  type: 'text' | 'number' | 'select' | 'time' | 'slots' | 'multi-select'
   options?: { value: string; label: string }[]
   placeholder?: string
   hint?: string
@@ -152,6 +152,29 @@ export default function EntityManager<T extends { id: string }>(p: Props<T>) {
                         </div>
                       </>
                     )}
+                  </div>
+                ) : f.type === 'multi-select' ? (
+                  <div id={`f-${f.key}`}>
+                    {f.options?.length ? (
+                      <>
+                        <div className="flex flex-wrap gap-2">
+                          {f.options.map((o) => {
+                            const selected = Array.isArray(values[f.key]) && values[f.key].includes(o.value)
+                            const selectedValues = Array.isArray(values[f.key]) ? values[f.key] as string[] : []
+                            return (
+                              <button type="button" key={o.value} aria-pressed={selected}
+                                onClick={() => set(f.key, selected ? selectedValues.filter((x) => x !== o.value) : [...selectedValues, o.value])}
+                                className={cn('rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors', selected ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:bg-surface')}>
+                                {o.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="mt-2 text-xs text-muted">
+                          {(values[f.key] as string[] | undefined)?.length ?? 0} selected
+                        </p>
+                      </>
+                    ) : <p className="text-xs text-muted">Add courses before defining student groups.</p>}
                   </div>
                 ) : (
                   <input id={`f-${f.key}`} type={f.type === 'number' ? 'number' : f.type === 'time' ? 'time' : 'text'} value={values[f.key] as string}

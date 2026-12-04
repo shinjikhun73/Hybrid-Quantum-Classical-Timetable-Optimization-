@@ -13,6 +13,7 @@ export default function ConfigSummary() {
   const valid = useMemo(() => (space > 0 && space <= 100_000 && !issues.some((i) => i.level === 'error' && /No /.test(i.text)) ? countValidSchedules(config) : null), [config, space, issues])
   const rows: [string, string][] = [
     ['Courses', String(config.courses.length)],
+    ['Student groups', String(config.studentGroups?.length ?? 0)],
     ['Lecturers', String(config.lecturers.length)],
     ['Classrooms', String(config.classrooms.length)],
     ['Time slots', String(config.timeSlots.length)],

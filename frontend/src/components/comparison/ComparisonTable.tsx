@@ -1,5 +1,5 @@
 import { Card, CardHeader } from '@/components/shared/Card'
-import { algorithmMeta, ALGORITHMS, isQuantum } from '@/lib/algorithms'
+import { algorithmMeta, ALGORITHMS, isQuantum, isSimulatedAlgorithm } from '@/lib/algorithms'
 import { fmt } from '@/lib/utils'
 import type { AlgorithmKey, AlgorithmResult } from '@/types'
 
@@ -9,7 +9,7 @@ const NA = <span className="text-muted">n/a</span>
 export default function ComparisonTable({ res }: { res: Results }) {
   const lines: [string, (a: AlgorithmKey, r: AlgorithmResult) => React.ReactNode][] = [
     ['Valid schedules found', (_a, r) => fmt(r.validSchedules)],
-    ['Execution time', (_a, r) => `${r.executionMs.toFixed(2)} ms`],
+    ['Execution time', (a, r) => `${r.executionMs.toFixed(2)} ms${isSimulatedAlgorithm(a) ? ' (simulated)' : ''}`],
     ['Search effort', (_a, r) => fmt(r.effort)],
     ['Effort to first valid', (a, r) => (a !== 'grover' && r.firstValidEffort != null ? fmt(r.firstValidEffort) : NA)],
     ['Effort is counted as', (_a, r) => <span className="font-medium">{r.effortUnit}</span>],

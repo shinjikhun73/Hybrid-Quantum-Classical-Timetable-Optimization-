@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
-import { BookOpen, CalendarClock, CheckCircle2, DoorOpen, Layers, Users, Info } from 'lucide-react'
+import { BookOpen, CalendarClock, CheckCircle2, DoorOpen, Layers, Users, UsersRound, Info } from 'lucide-react'
 import PageHeader from '@/components/shared/PageHeader'
 import { Card, CardHeader } from '@/components/shared/Card'
 import { Badge } from '@/components/shared/Badge'
+import { isSimulatedAlgorithm } from '@/lib/algorithms'
 import KpiCard from '@/components/dashboard/KpiCard'
 import AlgorithmSummary from '@/components/dashboard/AlgorithmSummary'
 import ExperimentHistory from '@/components/dashboard/ExperimentHistory'
@@ -30,8 +31,9 @@ export default function Dashboard() {
         <p>The configuration and experiment history are loaded from the FastAPI backend. The valid-schedule value is a client-side preview; run a solver to record measured backend results.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
         <KpiCard label="Total Courses" value={config.courses.length} icon={BookOpen} />
+        <KpiCard label="Student Groups" value={config.studentGroups?.length ?? 0} icon={UsersRound} />
         <KpiCard label="Total Lecturers" value={config.lecturers.length} icon={Users} />
         <KpiCard label="Classrooms" value={config.classrooms.length} icon={DoorOpen} />
         <KpiCard label="Time Slots" value={config.timeSlots.length} icon={CalendarClock} />
@@ -44,7 +46,7 @@ export default function Dashboard() {
           <div className="space-y-6 lg:col-span-2">
             <AlgorithmSummary experiment={latest} />
             <Card>
-              <CardHeader title="Algorithm comparison" subtitle={`Execution time · ${latest.id} · ${latest.label}`} action={<Badge tone="actual">Backend result</Badge>} />
+              <CardHeader title="Algorithm comparison" subtitle={`Execution time${latest.results.some((r) => isSimulatedAlgorithm(r.algorithm)) ? ' · quantum results simulated' : ''} · ${latest.id} · ${latest.label}`} action={<Badge tone="actual">Backend result</Badge>} />
               <div className="p-5"><ExecutionTimeChart experiment={latest} /></div>
             </Card>
             <ExperimentHistory experiments={experiments} />

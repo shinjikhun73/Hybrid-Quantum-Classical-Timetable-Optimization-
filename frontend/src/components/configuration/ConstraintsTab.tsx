@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 
 export default function ConstraintsTab() {
   const { config, toggleConstraint } = useConfigurationStore()
+  const studentGroupCount = config.studentGroups?.length ?? 0
   return (
     <Card>
       <ul className="divide-y divide-line">
@@ -13,6 +14,11 @@ export default function ConstraintsTab() {
             <div>
               <p className="text-sm font-medium">{c.label}</p>
               <p className="text-xs text-muted">{c.description}</p>
+              {c.id === 'student_conflict' && (
+                <p className="mt-1 text-xs text-muted">
+                  Applies to {studentGroupCount} student group{studentGroupCount === 1 ? '' : 's'}; manage memberships in the Student groups tab.
+                </p>
+              )}
             </div>
             <button role="switch" aria-checked={c.enabled} aria-label={`${c.enabled ? 'Disable' : 'Enable'} ${c.label}`}
               onClick={() => { toggleConstraint(c.id); toast.info(`${c.label} ${c.enabled ? 'disabled' : 'enabled'}`) }}
