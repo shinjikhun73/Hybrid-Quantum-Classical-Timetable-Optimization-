@@ -234,3 +234,18 @@ class QaoaResult(AlgorithmResult):
 class QaoaRunResponse(APIModel):
     result: QaoaResult
     timetables: list[Timetable]
+
+
+class Job(APIModel):
+    """A background GAS or QAOA simulation. `result` is the run response once the job is done."""
+    id: str
+    algorithm: Literal["gas", "qaoa"]
+    status: Literal["queued", "running", "done", "failed"]
+    result: dict | None = None
+    error: str | None = None
+    created_at: str = Field(alias="createdAt")
+    finished_at: str | None = Field(default=None, alias="finishedAt")
+
+
+class JobStarted(APIModel):
+    job_id: str = Field(alias="jobId")
