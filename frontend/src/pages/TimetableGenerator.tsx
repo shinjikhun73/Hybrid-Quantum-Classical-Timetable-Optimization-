@@ -12,7 +12,6 @@ import TimetableGrid from '@/components/timetable/TimetableGrid'
 import ScheduleSwitcher from '@/components/timetable/ScheduleSwitcher'
 import ScheduleDetails from '@/components/timetable/ScheduleDetails'
 import ValidationPanel from '@/components/timetable/ValidationPanel'
-import ManualCheck from '@/components/timetable/ManualCheck'
 import { algorithmMeta } from '@/lib/algorithms'
 import { configurationIssues } from '@/lib/validation'
 import { cn } from '@/lib/utils'
@@ -23,7 +22,7 @@ import { toast } from '@/stores/toastStore'
 import { useExperimentStore } from '@/stores/experimentStore'
 import type { AlgorithmKey } from '@/types'
 
-const ORDER: AlgorithmKey[] = ['brute-force', 'backtracking', 'branch-and-bound', 'grover', 'gas', 'qaoa']
+const ORDER: AlgorithmKey[] = ['brute-force', 'branch-and-bound', 'gas', 'qaoa']
 
 export default function TimetableGenerator() {
   const config = useConfigurationStore((s) => s.config)
@@ -72,20 +71,6 @@ export default function TimetableGenerator() {
         <CardHeader title="1 · Algorithm" subtitle="Each algorithm counts its effort in a different unit." action={<Badge tone={status.tone}>{status.t}</Badge>} />
         <div className="space-y-5 p-5">
           <AlgorithmSelector value={g.algorithm} onChange={g.setAlgorithm} disabled={run.isPending} />
-
-          {(g.algorithm === 'grover' || g.algorithm === 'all') && (
-            <div className="grid gap-4 rounded-lg border border-[#DDD5FA] bg-[#F9F8FE] p-4 sm:grid-cols-2">
-              <label className="text-xs font-medium">Grover iterations
-                <input type="number" min={0} max={64} placeholder="Auto (optimal)" value={g.iterations ?? ''} onChange={(e) => g.setIterations(e.target.value === '' ? null : Math.max(0, Math.min(64, Math.floor(Number(e.target.value)))))}
-                  className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm font-normal outline-none focus:border-quantum" />
-              </label>
-              <label className="text-xs font-medium">Measurement shots
-                <select value={g.shots} onChange={(e) => g.setShots(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm font-normal outline-none focus:border-quantum">
-                  {[256, 512, 1024, 2048, 4096].map((n) => <option key={n}>{n}</option>)}
-                </select>
-              </label>
-            </div>
-          )}
 
           {(g.algorithm === 'gas' || g.algorithm === 'qaoa' || g.algorithm === 'all') && (
             <div className="grid gap-4 rounded-lg border border-[#DDD5FA] bg-[#F9F8FE] p-4 sm:grid-cols-3">
@@ -154,7 +139,7 @@ export default function TimetableGenerator() {
           {activeRun && <RunMetrics run={activeRun} />}
 
           {!current ? (
-            <Card><EmptyState icon={CalendarX} title="No valid schedule found" text={activeRun?.algorithm === 'grover' ? 'No measurement decoded to a valid schedule. Try more shots or a different iteration count; invalid measurements are never shown as solutions.' : 'No schedule satisfies every enabled constraint. Relax a constraint or widen availability in Problem Configuration.'} /></Card>
+            <Card><EmptyState icon={CalendarX} title="No valid schedule found" text="No schedule satisfies every enabled constraint. Relax a constraint or widen availability in Problem Configuration." /></Card>
           ) : (
             <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
               <div className="min-w-0 space-y-6">
@@ -170,7 +155,6 @@ export default function TimetableGenerator() {
         </div>
       )}
 
-      <div className="mt-6"><ManualCheck config={config} /></div>
     </>
   )
 }
