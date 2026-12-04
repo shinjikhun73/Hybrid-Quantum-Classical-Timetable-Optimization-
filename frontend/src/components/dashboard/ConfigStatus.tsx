@@ -1,7 +1,7 @@
 import { CheckCircle2, CircleAlert } from 'lucide-react'
 import { Card, CardHeader } from '@/components/shared/Card'
 import { Badge } from '@/components/shared/Badge'
-import { qubitsNeeded } from '@/lib/scheduling'
+import { qubitsNeeded } from '@/lib/problemSize'
 import { useConfigurationStore } from '@/stores/configurationStore'
 
 export default function ConfigStatus() {

@@ -5,8 +5,9 @@ import { Card, CardHeader } from '@/components/shared/Card'
 import { Badge } from '@/components/shared/Badge'
 import EmptyState from '@/components/shared/EmptyState'
 import TimetableGrid from '@/components/timetable/TimetableGrid'
-import { decodeToTimetable } from '@/lib/solvers'
-import { theoreticalSuccess } from '@/lib/groverSim'
+import { decodeBitstring } from '@/lib/encoding'
+import { theoreticalSuccess } from '@/lib/groverCurve'
+import { useValidatedTimetable } from '@/hooks/useValidatedTimetable'
 import { cn, fmt } from '@/lib/utils'
 import type { GeneratorRun, ProblemConfiguration, QuantumResult } from '@/types'
 
@@ -16,6 +17,9 @@ const tip = { borderRadius: 8, border: '1px solid #E5EAF2', fontSize: 12 }
 export default function ResultsSection({ config, run, stale, bits, onSelect }: { config: ProblemConfiguration; run?: GeneratorRun; stale: boolean; bits: string; onSelect: (b: string) => void }) {
   const [mode, setMode] = useState<'count' | 'probability'>('count')
   const [top, setTop] = useState(16)
+  // Decoding is a display convention; the backend validator decides whether the state is valid.
+  const slotIds = decodeBitstring(config, bits)
+  const { timetable: tt, checking, error: validationError } = useValidatedTimetable(config, slotIds, bits)
   if (!run) return <Card><CardHeader title="D · Simulation results" /><EmptyState icon={Atom} title="No simulation has been run" text="Configure the circuit and press Run quantum simulation. No measurement data is shown until a simulation actually executes." /></Card>
 
   const r = run.result as QuantumResult
@@ -23,7 +27,6 @@ export default function ResultsSection({ config, run, stale, bits, onSelect }: {
   const validShots = ms.filter((m) => m.valid).reduce((a, m) => a + m.count, 0)
   const invalidShots = r.shots - validShots
   const data = ms.slice(0, top).map((m) => ({ bits: m.bitstring, value: mode === 'count' ? m.count : m.probability, valid: m.valid, count: m.count, probability: m.probability }))
-  const tt = decodeToTimetable(config, bits)
   const M = r.markedStates ?? 0, N = r.totalStates ?? 2 ** r.qubits
   const kmax = Math.min(40, Math.max(6, (r.optimalIterations ?? 3) * 2 + 2))
   const curve = M > 0 ? Array.from({ length: kmax + 1 }, (_, k) => ({ k, p: theoreticalSuccess(M, N, k) })) : []
@@ -126,7 +129,7 @@ export default function ResultsSection({ config, run, stale, bits, onSelect }: {
 
         <div>
           <h3 className="mb-2 text-sm font-semibold">Decoded assignment <span className="font-mono text-xs font-normal text-quantum">|{bits}⟩</span></h3>
-          {!tt ? <p className="rounded-lg bg-surface p-4 text-sm text-danger">This state maps a course to a non-existent time slot, so it is invalid.</p> : (
+          {!slotIds ? <p className="rounded-lg bg-surface p-4 text-sm text-danger">This state maps a course to a non-existent time slot, so it is invalid.</p> : validationError ? <p className="rounded-lg border border-[#F2C4C4] bg-[#FDF3F3] p-4 text-sm text-[#9B3030]">{validationError}</p> : !tt ? <p className="rounded-lg bg-surface p-4 text-sm text-muted">{checking ? 'Validating this state with the backend…' : 'No verdict yet.'}</p> : (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <Badge tone={tt.valid ? 'actual' : 'demo'}>{tt.valid ? 'Valid schedule' : 'Invalid schedule'}</Badge>

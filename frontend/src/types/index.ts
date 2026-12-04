@@ -57,8 +57,9 @@ export interface StudentGroup {
 }
 export interface ScheduleAssignment {
   courseId: string
-  lecturerId: string
-  classroomId: string
+  /** Absent means "take it from the course"; the backend validator fills both in. */
+  lecturerId?: string | null
+  classroomId?: string | null
   slotId: SlotId
 }
 export interface Timetable {

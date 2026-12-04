@@ -11,10 +11,9 @@ import KpiCard from '@/components/dashboard/KpiCard'
 import { AvgTimeChart, DistributionChart, IterationChart, TrendChart, ValidShareChart } from '@/components/charts/AnalyticsCharts'
 import { algorithmMeta, isQuantum, isSimulatedAlgorithm, originBadge } from '@/lib/algorithms'
 import { download, experimentRecords, experimentsToCsv } from '@/lib/export'
-import { groverBlocker } from '@/lib/groverSim'
 import { cn, fmt } from '@/lib/utils'
 import { useAllExperiments } from '@/hooks/useAllExperiments'
-import { apiErrorMessage, generate } from '@/services/schedulingService'
+import { apiErrorMessage, generate, runBlocker } from '@/services/schedulingService'
 import { useConfigurationStore } from '@/stores/configurationStore'
 import { useExperimentStore } from '@/stores/experimentStore'
 import { useGeneratorStore } from '@/stores/generatorStore'
@@ -42,7 +41,7 @@ export default function Analytics() {
   const distResult = dist?.results.find((r): r is QuantumResult => isQuantum(r) && r.measurements.length > 0)
   const selected = filtered.find((e) => e.id === selId)
 
-  const sweepBlocker = groverBlocker(config)
+  const sweepBlocker = runBlocker('grover', config)
   const sweep = useMutation({
     mutationFn: async () => {
       const first = await generate('grover', config, { iterations: null, shots, simulator })
